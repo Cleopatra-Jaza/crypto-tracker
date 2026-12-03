@@ -19,6 +19,7 @@ model User {
   holdings      Holding[]
   watchlist     WatchlistItem[]
   alerts        Alert[]
+  pushSubscriptions PushSubscription[]
 }
 
 model Account {
@@ -90,6 +91,18 @@ model Alert {
   createdAt   DateTime  @default(now())
   userId      String
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { formatMoney } from "@/lib/currency";
+import { usePushNotifications } from "@/lib/usePushNotifications";
 
 type Coin = { id: string; name: string; current_price: number };
 type Alert = {
@@ -31,6 +32,7 @@ export default function AlertsView() {
   const [checkErr, setCheckErr] = useState("");
   const [notif, setNotif] = useState<NotificationPermission | "unsupported">("default");
   const [notifyEmail, setNotifyEmail] = useState(false);
+  const push = usePushNotifications();
 
   async function load() {
     setLoading(true);
@@ -177,6 +179,19 @@ export default function AlertsView() {
             Enable browser notifications
           </button>
         )}
+        {push.supported && (
+          <button
+            onClick={() => (push.subscribed ? push.disable() : push.enable())}
+            disabled={push.busy}
+            className={`min-h-11 w-full rounded-lg border px-4 py-2 text-sm disabled:opacity-50 md:min-h-0 md:w-auto ${
+              push.subscribed
+                ? "border-green-500 bg-green-500 text-black"
+                : "border-[var(--input-border)]"
+            }`}
+          >
+            {push.subscribed ? "Push enabled ✓" : "Enable Push Notifications"}
+          </button>
+        )}
         <button
           onClick={onCheckNow}
           disabled={checking}
@@ -253,6 +268,26 @@ export default function AlertsView() {
             The email goes to your sign-in email address. It may land in your spam folder at first, please mark it as not spam. Up to 10 active email alerts.
           </p>
         </div>
+        {push.supported && (
+          <div>
+            <label className="flex min-h-11 items-start gap-3 text-sm md:min-h-0">
+              <input
+                type="checkbox"
+                checked={push.subscribed}
+                onChange={(e) => (e.target.checked ? push.enable() : push.disable())}
+                disabled={push.busy}
+                className="mt-0.5 h-5 w-5 shrink-0"
+              />
+              <span>Enable Push Notifications on this device</span>
+            </label>
+            <p className="mt-1 break-words text-xs text-[var(--muted)]">
+              Get a Web Push notification when an alert triggers, even when this site is closed.
+            </p>
+            {push.error && (
+              <p className="mt-1 break-words text-xs text-red-700 dark:text-red-500">{push.error}</p>
+            )}
+          </div>
+        )}
         {error && <p className="text-sm text-red-700 dark:text-red-500">{error}</p>}
         <button
           type="submit"

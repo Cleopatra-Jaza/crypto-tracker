@@ -5,11 +5,13 @@ import { Suspense } from "react";
 import Link from "next/link";
 import "./globals.css";
 import AuthButton from "@/components/AuthButton";
+import CommandSearch from "@/components/CommandSearch";
 import CurrencySelect from "@/components/CurrencySelect";
 import ThemeToggle from "@/components/ThemeToggle";
 import AlertChecker from "@/components/AlertChecker";
 import BottomNav from "@/components/BottomNav";
 import Logo from "@/components/Logo";
+import PushServiceWorkerRegistrar from "@/components/PushServiceWorkerRegistrar";
 import { SITE } from "@/lib/site";
 
 const geistSans = Geist({
@@ -76,6 +78,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </nav>
         </div>
         <div className="flex items-center gap-2 min-w-0 [&_button]:min-h-10 [&_select]:min-h-10 md:[&_button]:min-h-0 md:[&_select]:min-h-0 [&_select]:text-sm">
+          <CommandSearch />
           <Suspense fallback={null}>
             <AuthButton />
           </Suspense>
@@ -107,6 +110,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </footer>
       <BottomNav />
       <AlertChecker />
+      <PushServiceWorkerRegistrar />
     </body>
     </html>
   );

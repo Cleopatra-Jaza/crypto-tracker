@@ -10,7 +10,7 @@ Real-time cryptocurrency tracker built with Next.js.
 
 ### Market
 - Live prices for the top 50 coins with sorting and market cap, volume, 7d, and 30d columns.
-- Live USD prices over a Binance public WebSocket for top coins (market cap rank <= 300), with a green "Live" indicator and polling fallback.
+- Live prices over a Binance public WebSocket for top coins (market cap rank <= 300), converted from USD (USDT) to the selected currency via a cached fiat rate, with a green "Live" indicator and polling fallback.
 - Search across all coins.
 - Fear & Greed Index.
 - Trending coins.
@@ -22,7 +22,7 @@ Real-time cryptocurrency tracker built with Next.js.
 - Description.
 - Line and candlestick charts.
 - SMA, RSI, and MACD indicators.
-- Live last bar on the 1H and All charts (USD) following the live price.
+- Live last bar on the 1H and All charts following the live price (Binance ranges use USD/USDT; other ranges follow the selected currency).
 
 ### Compare
 - Compare two coins with a percent-change chart and stats side by side.
@@ -41,6 +41,7 @@ Real-time cryptocurrency tracker built with Next.js.
 ### Alerts
 - In-app alert checks run every minute while the site is open in a browser tab.
 - Optional "Also email me" alerts (see "How email alerts work" below).
+- Optional Web Push notifications (enable "Push Notifications" on the Alerts page) delivered by a service worker even when the site is closed; clicking the notification opens the coin page.
 
 ### Experience
 - Phone-first layouts with a bottom navigation bar.
@@ -85,6 +86,9 @@ List variable names only; never commit real values.
 - `COINGECKO_API_KEY` — CoinGecko API key (server-side only)
 - `CRON_SECRET` — bearer token used to authorize the cron email-alert route
 - `DATABASE_URL` — PostgreSQL connection string (Neon)
+- `NEXT_PUBLIC_VAPID_PUBLIC_KEY` — VAPID public key for Web Push (exposed to the browser)
+- `VAPID_PRIVATE_KEY` — VAPID private key for Web Push (server-side only)
+- `VAPID_SUBJECT` — VAPID contact subject (e.g. `mailto:you@example.com`)
 - `UPSTASH_REDIS_REST_TOKEN` — Upstash Redis REST token for shared cache
 - `UPSTASH_REDIS_REST_URL` — Upstash Redis REST URL for shared cache
 
@@ -136,7 +140,7 @@ Unit tests (Vitest) cover indicators, currency formatting, CSV export, the live-
 
 - Free-tier API limits (e.g. CoinGecko rate limits) can cause temporary errors or stale data.
 - Email alerts may arrive late or land in the spam folder; delivery is best effort.
-- Live prices are available only for USD and for coins available on Binance streams.
+- Live prices are available for coins available on Binance streams (market cap rank <= 300). The Binance USD (USDT) price is converted to the selected currency (USD, LKR, AED, EUR, GBP, INR) using a cached fiat exchange rate, so the live indicator and price flash work across all supported currencies.
 
 ## Credits
 

@@ -8,6 +8,8 @@ import useIsDark from "@/lib/useTheme";
 import { formatMoney, formatCompactMoney } from "@/lib/currency";
 import { sma, rsi, macd, type Point } from "@/lib/indicators";
 import { useLivePrices } from "@/lib/useLivePrices";
+import { useFxRates } from "@/lib/useFxRates";
+import { convertUsdToFiat } from "@/lib/fx";
 import {
   createChart,
   AreaSeries,
@@ -133,17 +135,16 @@ export default function CoinDetail({ id }: { id: string }) {
     ];
   }, [detailsLoaded, details?.symbol, details?.rank, id]);
 
-  const { prices: livePrices, status: liveStatus } = useLivePrices(
-    liveCoins,
-    currency.toLowerCase() === "usd"
-  );
+  const fxRates = useFxRates();
+
+  const { prices: livePrices, status: liveStatus } = useLivePrices(liveCoins, true);
 
   const displayPrice = useMemo(() => {
     if (liveStatus === "live" && typeof livePrices[id] === "number") {
-      return livePrices[id];
+      return convertUsdToFiat(livePrices[id], fxRates, displayCurrency);
     }
     return details?.price ?? null;
-  }, [liveStatus, livePrices, id, details?.price]);
+  }, [liveStatus, livePrices, id, details?.price, fxRates, displayCurrency]);
 
   const prevDisplayPriceRef = useRef<number | null>(null);
   const priceFlashTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);

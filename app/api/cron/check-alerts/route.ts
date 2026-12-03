@@ -4,6 +4,7 @@ import { cgFetch } from "@/lib/coingecko";
 import { sendEmail } from "@/lib/email";
 import { buildAlertEmail, chunk, isAlertDue } from "@/lib/alertEmail";
 import { isAuthorized } from "@/lib/cronAuth";
+import { buildAlertPushPayload, sendPushToUser } from "@/lib/webPush";
 
 async function handler(request: Request) {
   try {
@@ -19,14 +20,17 @@ async function handler(request: Request) {
     const startOfUtcDay = new Date();
     startOfUtcDay.setUTCHours(0, 0, 0, 0);
     const dailyCount = await db.alert.count({
-      where: { emailedAt: { not: null, gte: startOfUtcDay } },
+      where: { notifyEmail: true, emailedAt: { not: null, gte: startOfUtcDay } },
     });
     if (dailyCount >= 250) {
       return NextResponse.json({ sent: 0, reason: "daily limit" }, { status: 200 });
     }
 
     const candidates = await db.alert.findMany({
-      where: { notifyEmail: true, emailedAt: null },
+      where: {
+        emailedAt: null,
+        OR: [{ notifyEmail: true }, { user: { pushSubscriptions: { some: {} } } }],
+      },
       orderBy: { createdAt: "asc" },
       take: 100,
       select: {
@@ -36,6 +40,8 @@ async function handler(request: Request) {
         targetPrice: true,
         direction: true,
         triggeredAt: true,
+        notifyEmail: true,
+        userId: true,
         user: { select: { email: true } },
       },
     });
@@ -86,14 +92,12 @@ async function handler(request: Request) {
     let skipped = 0;
     let attempted = 0;
     let dailySentThisRun = 0;
+    let pushSent = 0;
+    let pushFailed = 0;
 
     for (const alert of candidates) {
       checked++;
       const email = alert.user?.email;
-      if (typeof email !== "string" || email.trim().length === 0) {
-        skipped++;
-        continue;
-      }
 
       const currentPrice = priceMap[alert.coinId];
       if (typeof currentPrice !== "number") {
@@ -129,34 +133,77 @@ async function handler(request: Request) {
           continue;
         }
 
-        const emailContent = buildAlertEmail({
-          coinName: alert.coinName,
-          coinId: alert.coinId,
-          direction: alert.direction,
-          targetPrice,
-          currentPrice,
-        });
-        const result = await sendEmail({ to: email, ...emailContent });
+        let releaseClaim = false;
 
-        if (result.ok) {
-          sent++;
-          dailySentThisRun++;
-        } else if (result.status === 0 || result.status === 429 || result.status >= 500) {
-          failed++;
+        if (
+          alert.notifyEmail &&
+          typeof email === "string" &&
+          email.trim().length > 0
+        ) {
+          const emailContent = buildAlertEmail({
+            coinName: alert.coinName,
+            coinId: alert.coinId,
+            direction: alert.direction,
+            targetPrice,
+            currentPrice,
+          });
+          const result = await sendEmail({ to: email, ...emailContent });
+          if (result.ok) {
+            sent++;
+            dailySentThisRun++;
+          } else if (result.status === 0 || result.status === 429 || result.status >= 500) {
+            failed++;
+            releaseClaim = true;
+          } else {
+            failed++;
+          }
+        }
+
+        // Send a Web Push notification (best effort). Skipped if the email
+        // claim will be released, to avoid a duplicate push on the next run.
+        if (!releaseClaim) {
+          try {
+            const pr = await sendPushToUser(
+              alert.userId,
+              buildAlertPushPayload({
+                coinName: alert.coinName,
+                coinId: alert.coinId,
+                direction: alert.direction,
+                targetPrice,
+                currentPrice,
+              })
+            );
+            pushSent += pr.sent;
+            pushFailed += pr.failed;
+          } catch {
+            pushFailed++;
+          }
+        }
+
+        if (releaseClaim) {
           await db.alert.updateMany({
             where: { id: alert.id, emailedAt: claimTime },
             data: { emailedAt: null },
           });
-        } else {
-          failed++;
         }
       } catch {
         failed++;
       }
     }
 
-    console.log("[cron-alerts]", { checked, due, sent, failed, skipped });
-    return NextResponse.json({ checked, due, sent, failed, skipped }, { status: 200 });
+    console.log("[cron-alerts]", {
+      checked,
+      due,
+      sent,
+      failed,
+      skipped,
+      pushSent,
+      pushFailed,
+    });
+    return NextResponse.json(
+      { checked, due, sent, failed, skipped, pushSent, pushFailed },
+      { status: 200 }
+    );
   } catch {
     return NextResponse.json({ error: "Server error" }, { status: 500 });
   }

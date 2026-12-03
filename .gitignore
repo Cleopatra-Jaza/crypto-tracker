@@ -13,6 +13,11 @@
 # testing
 /coverage
 
+# playwright
+/test-results
+/playwright-report
+/playwright/.cache
+
 # next.js
 /.next/
 /out/
@@ -41,3 +46,11 @@ yarn-error.log*
 next-env.d.ts
 
 /app/generated/prisma
+
+# Playwright
+node_modules/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/

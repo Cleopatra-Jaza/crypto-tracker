@@ -6,6 +6,8 @@ import Image from "next/image";
 import { useCurrency } from "@/lib/useCurrency";
 import { formatCompactMoney, formatMoney } from "@/lib/currency";
 import { useLivePrices } from "@/lib/useLivePrices";
+import { useFxRates } from "@/lib/useFxRates";
+import { convertUsdToFiat } from "@/lib/fx";
 import MarketOverview from "@/components/MarketOverview";
 import MobileCoinList from "@/components/MobileCoinList";
 
@@ -56,21 +58,23 @@ export default function Home() {
   const [sortKey, setSortKey] = useState<SortKey>("market_cap");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
 
-  const { prices: livePrices, status: liveStatus } = useLivePrices(
-    coins,
-    currency.toLowerCase() === "usd"
-  );
+  const fxRates = useFxRates();
+
+  const { prices: livePrices, status: liveStatus } = useLivePrices(coins, true);
 
   const displayCoins = useMemo(() => {
     if (liveStatus !== "live") return coins;
     return coins.map((coin) => {
       const livePrice = livePrices[coin.id];
       if (typeof livePrice === "number") {
-        return { ...coin, current_price: livePrice };
+        return {
+          ...coin,
+          current_price: convertUsdToFiat(livePrice, fxRates, currency),
+        };
       }
       return coin;
     });
-  }, [coins, livePrices, liveStatus]);
+  }, [coins, livePrices, liveStatus, fxRates, currency]);
 
   const prevPricesRef = useRef<Record<string, number>>({});
   const timeoutsRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
@@ -342,7 +346,7 @@ export default function Home() {
     <main className="mx-auto max-w-4xl w-full min-w-0 px-4 py-6 md:px-6">
       <div className="mb-4 flex items-center gap-3">
         <h1 className="text-3xl font-bold">Crypto Tracker</h1>
-        {liveStatus === "live" && currency.toLowerCase() === "usd" && (
+        {liveStatus === "live" && (
           <span
             className="inline-flex items-center gap-2 rounded-full border border-green-500/30 bg-green-500/10 px-2.5 py-1 text-xs font-medium text-green-700 dark:text-green-400"
             title="Live prices from Binance"

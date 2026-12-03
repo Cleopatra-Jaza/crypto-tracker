@@ -6,6 +6,7 @@ import Image from "next/image";
 
 import { escapeCsvCell, buildCsv } from "@/lib/csv";
 import { useLivePrices } from "@/lib/useLivePrices";
+import ImportCsvModal from "@/components/ImportCsvModal";
 
 type Coin = {
   id: string;
@@ -56,6 +57,8 @@ export default function PortfolioPage() {
   const [editAmount, setEditAmount] = useState("");
   const [editBuyPrice, setEditBuyPrice] = useState("");
   const [actionBusy, setActionBusy] = useState(false);
+
+  const [importOpen, setImportOpen] = useState(false);
 
   const { prices: livePrices, status: liveStatus } = useLivePrices(coins, true);
 
@@ -426,13 +429,21 @@ export default function PortfolioPage() {
         </div>
       </div>
 
-      <button
-        onClick={exportCSV}
-        disabled={holdings.length === 0}
-        className="mb-4 min-h-11 w-full rounded-lg border border-[var(--input-border)] px-4 py-2 md:hidden disabled:opacity-50"
-      >
-        Export CSV
-      </button>
+      <div className="mb-4 flex gap-2 md:hidden">
+        <button
+          onClick={exportCSV}
+          disabled={holdings.length === 0}
+          className="min-h-11 flex-1 rounded-lg border border-[var(--input-border)] px-4 py-2 disabled:opacity-50"
+        >
+          Export CSV
+        </button>
+        <button
+          onClick={() => setImportOpen(true)}
+          className="min-h-11 flex-1 rounded-lg border border-[var(--input-border)] px-4 py-2"
+        >
+          Import CSV
+        </button>
+      </div>
 
       <div className="mb-4 hidden flex-wrap items-center gap-6 md:flex">
         <p>
@@ -449,6 +460,12 @@ export default function PortfolioPage() {
           className="rounded-lg border border-[var(--input-border)] px-4 py-2 disabled:opacity-50"
         >
           Export CSV
+        </button>
+        <button
+          onClick={() => setImportOpen(true)}
+          className="rounded-lg border border-[var(--input-border)] px-4 py-2"
+        >
+          Import CSV
         </button>
       </div>
 
@@ -1005,6 +1022,12 @@ export default function PortfolioPage() {
           </div>
         </div>
       )}
+      <ImportCsvModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        coins={coins}
+        onImported={loadPortfolio}
+      />
     </main>
   );
 }
