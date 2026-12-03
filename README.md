@@ -12,6 +12,7 @@ Real-time cryptocurrency tracker built with Next.js.
 - Live prices for the top 50 coins with sorting and market cap, volume, 7d, and 30d columns.
 - Live prices over a Binance public WebSocket for top coins (market cap rank <= 300), converted from USD (USDT) to the selected currency via a cached fiat rate, with a green "Live" indicator and polling fallback.
 - Search across all coins.
+- Global Command Search modal (`Cmd+K` / `Ctrl+K`) to search coins by name or symbol, navigate results with the arrow keys, and open a coin page with Enter.
 - Fear & Greed Index.
 - Trending coins.
 - Top gainers and losers.
@@ -31,7 +32,7 @@ Real-time cryptocurrency tracker built with Next.js.
 - GitHub and Google sign-in with Auth.js.
 - Watchlist synced across devices.
 - Portfolio with profit/loss and allocation.
-- CSV export.
+- CSV export and CSV import with preview and validation.
 - Price alerts with in-app checks while the site is open and optional email alerts.
 
 ### News
@@ -69,7 +70,7 @@ Real-time cryptocurrency tracker built with Next.js.
 
 ## Tech stack
 
-Next.js (App Router), TypeScript, Tailwind CSS, Lightweight Charts, Auth.js, Prisma 7, PostgreSQL (Neon), Upstash Redis, Brevo, Vitest, GitHub Actions, Vercel, CoinGecko API, alternative.me Fear & Greed API, Binance WebSocket, Cointelegraph/CoinDesk RSS feeds.
+Next.js (App Router), TypeScript, Tailwind CSS, Lightweight Charts, Auth.js, Prisma 7, PostgreSQL (Neon), Upstash Redis, Brevo, Web Push (web-push + service worker), Vitest, Playwright, GitHub Actions, Vercel, CoinGecko API, alternative.me Fear & Greed API, Binance WebSocket, Cointelegraph/CoinDesk RSS feeds.
 
 ## Environment variables
 
@@ -134,7 +135,9 @@ npm run dev
 
 ## Testing
 
-Unit tests (Vitest) cover indicators, currency formatting, CSV export, the live-price stream builder, the news feed parser, the alert email builder, and the cron token check (about 72 tests). They run with `npm test` and in GitHub Actions (`.github/workflows/ci.yml`) on every push (type check, lint, tests, build).
+Unit tests (Vitest) cover indicators, currency formatting, CSV export, the live-price stream builder, the news feed parser, the alert email builder, the cron token check, multi-currency live-price conversion, and the CSV import parser/validation (98 unit tests). They run with `npm test` and in GitHub Actions (`.github/workflows/ci.yml`) on every push (type check, lint, tests, build).
+
+End-to-end tests (Playwright) in `tests/e2e/` cover the home page (market table, Fear & Greed, currency switcher), the Global Command Search modal (`Cmd+K` / `Ctrl+K` → Bitcoin detail page with charts), and the news page. They run with `npm run test:e2e` and in a dedicated CI job on every push and pull request.
 
 ## Known limitations
 
