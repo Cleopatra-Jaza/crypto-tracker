@@ -13,7 +13,8 @@ Real-time cryptocurrency tracker built with Next.js.
 - Live prices over a Binance public WebSocket for top coins (market cap rank <= 300), converted from USD (USDT) to the selected currency via a cached fiat rate, with a green "Live" indicator and polling fallback.
 - Search across all coins.
 - Global Command Search modal (`Cmd+K` / `Ctrl+K`) to search coins by name or symbol, navigate results with the arrow keys, and open a coin page with Enter.
-- Fear & Greed Index.
+- Fear & Greed Index with an animated semi-circular SVG gauge.
+- 7-day SVG sparkline mini-charts in the market table for at-a-glance trend scanning.
 - Trending coins.
 - Top gainers and losers.
 - Multi-currency support: USD, LKR, AED, EUR, GBP, INR.
@@ -31,7 +32,7 @@ Real-time cryptocurrency tracker built with Next.js.
 ### Accounts
 - GitHub and Google sign-in with Auth.js.
 - Watchlist synced across devices.
-- Portfolio with profit/loss and allocation.
+- Portfolio with profit/loss and an interactive animated SVG allocation donut chart (hover/tap a slice to highlight its share).
 - Portfolio historical performance chart (7D/30D/90D/1Y) showing total value change over time.
 - CSV export and CSV import with preview and validation.
 - Price alerts with in-app checks while the site is open and optional email alerts.
@@ -49,6 +50,8 @@ Real-time cryptocurrency tracker built with Next.js.
 - Phone-first layouts with a bottom navigation bar.
 - Light and dark themes.
 - Skeleton loaders and price flash.
+- Smooth Framer Motion animations (page transitions, staggered cards, animated numbers) that respect `prefers-reduced-motion`.
+- Frosted-glass sticky navigation, a top scroll-progress indicator, and animated toast notifications.
 - Installable PWA with app icons/logo and manifest.
 - Responsive layout.
 - Privacy and terms pages.
@@ -71,7 +74,7 @@ Real-time cryptocurrency tracker built with Next.js.
 
 ## Tech stack
 
-Next.js (App Router), TypeScript, Tailwind CSS, Lightweight Charts, Auth.js, Prisma 7, PostgreSQL (Neon), Upstash Redis, Brevo, Web Push (web-push + service worker), Vitest, Playwright, GitHub Actions, Vercel, CoinGecko API, alternative.me Fear & Greed API, Binance WebSocket, Cointelegraph/CoinDesk RSS feeds.
+Next.js (App Router), TypeScript, Tailwind CSS, Framer Motion, Lightweight Charts, Auth.js, Prisma 7, PostgreSQL (Neon), Upstash Redis, Brevo, Web Push (web-push + service worker), Vitest, Playwright, GitHub Actions, Vercel, CoinGecko API, alternative.me Fear & Greed API, Binance WebSocket, Cointelegraph/CoinDesk RSS feeds.
 
 ## Environment variables
 
