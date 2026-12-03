@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 
 type SearchResult = {
   id: string;
@@ -23,6 +24,7 @@ export default function CommandSearchModal({
   onClose: () => void;
 }) {
   const router = useRouter();
+  const reduce = useReducedMotion();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -110,8 +112,6 @@ export default function CommandSearchModal({
     item?.scrollIntoView({ block: "nearest" });
   }, [active, open]);
 
-  if (!open) return null;
-
   function openCoin(id: string) {
     onClose();
     router.push(`/coin/${id}`);
@@ -147,21 +147,37 @@ export default function CommandSearchModal({
   const showEmpty = trimmed.length >= MIN_QUERY && !loading && !error && results.length === 0;
 
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-start justify-center px-4 pt-[10vh] md:pt-[15vh]"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Search coins"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-        aria-hidden
-        onMouseDown={onClose}
-      />
-      <div className="relative w-full max-w-xl overflow-hidden rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] shadow-2xl">
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          className="fixed inset-0 z-[100] flex items-start justify-center px-4 pt-[10vh] md:pt-[15vh]"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Search coins"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) onClose();
+          }}
+        >
+          <motion.div
+            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            aria-hidden
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            onMouseDown={onClose}
+          />
+          <motion.div
+            className="relative w-full max-w-xl overflow-hidden rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] shadow-2xl"
+            initial={reduce ? false : { opacity: 0, scale: 0.96, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={reduce ? undefined : { opacity: 0, scale: 0.96, y: 8 }}
+            transition={{ type: "spring", stiffness: 320, damping: 30 }}
+          >
         <div className="flex items-center gap-3 border-b border-[var(--card-border)] px-4">
           <svg
             viewBox="0 0 24 24"
@@ -300,7 +316,9 @@ export default function CommandSearchModal({
             open
           </span>
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { parsePortfolioCsv, type CoinLike, type ImportRow } from "@/lib/csvImport";
 
 type Props = {
@@ -12,14 +13,13 @@ type Props = {
 
 export default function ImportCsvModal({ open, onClose, coins, onImported }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const reduce = useReducedMotion();
   const [fileName, setFileName] = useState("");
   const [rows, setRows] = useState<ImportRow[]>([]);
   const [fatalError, setFatalError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState("");
   const [done, setDone] = useState<number | null>(null);
-
-  if (!open) return null;
 
   function reset() {
     setFileName("");
@@ -84,17 +84,37 @@ export default function ImportCsvModal({ open, onClose, coins, onImported }: Pro
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto px-4 py-8"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Import portfolio CSV"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) close();
-      }}
-    >
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" aria-hidden />
-      <div className="relative w-full max-w-3xl overflow-hidden rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] shadow-2xl">
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto px-4 py-8"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Import portfolio CSV"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) close();
+          }}
+        >
+          <motion.div
+            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            aria-hidden
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            onMouseDown={close}
+          />
+          <motion.div
+            className="relative w-full max-w-3xl overflow-hidden rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] shadow-2xl"
+            initial={reduce ? false : { opacity: 0, scale: 0.96, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={reduce ? undefined : { opacity: 0, scale: 0.96, y: 8 }}
+            transition={{ type: "spring", stiffness: 320, damping: 30 }}
+          >
         <div className="flex items-center justify-between gap-3 border-b border-[var(--card-border)] px-4 py-3">
           <h2 className="text-base font-semibold">Import CSV</h2>
           <button
@@ -224,7 +244,7 @@ export default function ImportCsvModal({ open, onClose, coins, onImported }: Pro
               type="button"
               onClick={handleImport}
               disabled={validRows.length === 0 || importing}
-              className="rounded-lg border border-green-500 bg-green-500 px-4 py-2 text-sm text-black disabled:opacity-50"
+              className="rounded-lg border border-green-500 bg-green-500 px-4 py-2 text-sm text-black transition hover:shadow-lg hover:shadow-green-500/20 disabled:opacity-50"
             >
               {importing
                 ? "Importing…"
@@ -232,7 +252,9 @@ export default function ImportCsvModal({ open, onClose, coins, onImported }: Pro
             </button>
           )}
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

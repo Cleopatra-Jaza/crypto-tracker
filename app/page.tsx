@@ -508,7 +508,7 @@ export default function Home() {
               const pct7 = coin.price_change_percentage_7d_in_currency;
               const pct30 = coin.price_change_percentage_30d_in_currency;
               return (
-                <tr key={coin.id} className="border-b border-[var(--card-border)]">
+                <tr key={coin.id} className="border-b border-[var(--card-border)] transition-colors hover:bg-[var(--hover-bg)]">
                   <td className="p-2 md:p-3 w-10 min-w-10 sticky left-0 z-10 bg-[var(--background)] md:static whitespace-nowrap">
                     <button
                       onClick={() => toggleWatch(coin.id)}

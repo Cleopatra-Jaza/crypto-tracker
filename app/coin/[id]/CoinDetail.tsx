@@ -10,6 +10,7 @@ import { sma, rsi, macd, type Point } from "@/lib/indicators";
 import { useLivePrices } from "@/lib/useLivePrices";
 import { useFxRates } from "@/lib/useFxRates";
 import { convertUsdToFiat } from "@/lib/fx";
+import { motion } from "framer-motion";
 import {
   createChart,
   AreaSeries,
@@ -779,13 +780,20 @@ export default function CoinDetail({ id }: { id: string }) {
               }}
               disabled={disabled}
               title={disabled ? "Only available for top coins listed on Binance" : undefined}
-              className={`shrink-0 whitespace-nowrap min-h-11 rounded-lg border px-4 py-2 md:min-h-0 ${
+              className={`relative shrink-0 whitespace-nowrap min-h-11 rounded-lg px-4 py-2 md:min-h-0 ${
                 range === r.key
-                  ? "border-green-500 bg-green-500 text-black"
-                  : "border-[var(--input-border)]"
+                  ? "text-black"
+                  : "border border-[var(--input-border)]"
               } ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
             >
-              {r.label}
+              {range === r.key && (
+                <motion.span
+                  layoutId="chart-range-pill"
+                  className="absolute inset-0 rounded-lg bg-green-500"
+                  transition={{ type: "spring", stiffness: 350, damping: 30 }}
+                />
+              )}
+              <span className="relative z-10">{r.label}</span>
             </button>
           );
         })}

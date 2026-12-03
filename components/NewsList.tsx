@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import type { NewsItem } from "@/lib/news";
 
 type Filter = "All" | "Cointelegraph" | "CoinDesk";
@@ -24,6 +25,7 @@ export default function NewsList() {
   const [filter, setFilter] = useState<Filter>("All");
   const [loadedAt, setLoadedAt] = useState<number | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const reduce = useReducedMotion();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -135,9 +137,11 @@ export default function NewsList() {
                 ? formatRelativeTime(item.publishedAt, loadedAt)
                 : null;
             return (
-              <li
+              <motion.li
                 key={item.link}
-                className="rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] p-4"
+                whileHover={reduce ? undefined : { y: -2 }}
+                transition={{ type: "spring", stiffness: 300, damping: 24 }}
+                className="rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] p-4 transition-[box-shadow,border-color] hover:border-green-500/40 hover:shadow-lg hover:shadow-black/5"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs uppercase tracking-wide text-[var(--muted)]">
@@ -158,7 +162,7 @@ export default function NewsList() {
                     {item.summary}
                   </p>
                 )}
-              </li>
+              </motion.li>
             );
           })}
         </ul>

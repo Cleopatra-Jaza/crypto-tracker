@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 
 const tabs = [
   {
@@ -100,10 +101,34 @@ export default function BottomNav() {
                   fontSize: 11,
                   color: active ? "#22c55e" : "var(--muted)",
                   textDecoration: "none",
+                  position: "relative",
                 }}
               >
-                {t.icon}
-                <span>{t.label}</span>
+                {active && (
+                  <motion.span
+                    layoutId="bottomnav-active"
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      borderRadius: 8,
+                      background: "var(--hover-bg)",
+                    }}
+                    transition={{ type: "spring", stiffness: 350, damping: 30 }}
+                  />
+                )}
+                <span
+                  style={{
+                    position: "relative",
+                    zIndex: 1,
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    gap: 4,
+                  }}
+                >
+                  {t.icon}
+                  <span>{t.label}</span>
+                </span>
               </Link>
             </li>
           );

@@ -8,6 +8,7 @@ import { escapeCsvCell, buildCsv } from "@/lib/csv";
 import { useLivePrices } from "@/lib/useLivePrices";
 import ImportCsvModal from "@/components/ImportCsvModal";
 import PortfolioHistoryChart from "@/components/PortfolioHistoryChart";
+import { FadeInUp, StaggerContainer, StaggerItem, AnimatedNumber } from "@/components/MotionPrimitives";
 
 type Coin = {
   id: string;
@@ -188,8 +189,8 @@ export default function PortfolioPage() {
 
   if (unauthorized) {
     return (
-      <main className="mx-auto max-w-4xl w-full min-w-0 px-4 py-6 pb-24 md:px-6 md:py-6 md:pb-0">
-      <div className="mb-4 flex items-center gap-3">
+    <main className="mx-auto max-w-4xl w-full min-w-0 px-4 py-6 pb-24 md:px-6 md:py-6 md:pb-0">
+      <FadeInUp className="mb-4 flex items-center gap-3">
         <h1 className="text-xl font-medium md:text-3xl md:font-bold">Portfolio</h1>
         {liveStatus === "live" && (
           <span
@@ -204,7 +205,7 @@ export default function PortfolioPage() {
             Live
           </span>
         )}
-      </div>
+      </FadeInUp>
         <p className="mb-4 text-[var(--muted)]">Please sign in to see your portfolio.</p>
         <Link
           href="/api/auth/signin"
@@ -381,7 +382,7 @@ export default function PortfolioPage() {
 
   return (
     <main className="mx-auto max-w-4xl w-full min-w-0 px-4 py-6 pb-24 md:px-6 md:py-6 md:pb-0">
-      <div className="mb-4 flex items-center gap-3">
+      <FadeInUp className="mb-4 flex items-center gap-3">
         <h1 className="text-xl font-medium md:text-3xl md:font-bold">Portfolio</h1>
         {liveStatus === "live" && (
           <span
@@ -396,19 +397,19 @@ export default function PortfolioPage() {
             Live
           </span>
         )}
-      </div>
+      </FadeInUp>
 
       {loading && <p>Loading...</p>}
       {error && <p className="text-red-700 dark:text-red-500">Error: {error}</p>}
 
-      <div className="mb-4 grid grid-cols-2 gap-2 md:hidden">
-        <div className="min-w-0 rounded border border-[var(--card-border)] bg-[var(--card-bg)] p-3">
+      <StaggerContainer className="mb-4 grid grid-cols-2 gap-2 md:hidden">
+        <StaggerItem className="min-w-0 rounded border border-[var(--card-border)] bg-[var(--card-bg)] p-3">
           <div className="text-xs text-[var(--muted)]">Total value</div>
           <div className="break-words text-lg font-medium tabular-nums">
-            ${money(totalValue)}
+            $<AnimatedNumber value={totalValue} format={money} />
           </div>
-        </div>
-        <div className="min-w-0 rounded border border-[var(--card-border)] bg-[var(--card-bg)] p-3">
+        </StaggerItem>
+        <StaggerItem className="min-w-0 rounded border border-[var(--card-border)] bg-[var(--card-bg)] p-3">
           <div className="text-xs text-[var(--muted)]">Total profit/loss</div>
           <div
             className={`break-words text-lg font-medium tabular-nums ${
@@ -427,8 +428,8 @@ export default function PortfolioPage() {
               {totalProfitPercent.toFixed(2)}%
             </div>
           )}
-        </div>
-      </div>
+        </StaggerItem>
+      </StaggerContainer>
 
       <div className="mb-4 flex gap-2 md:hidden">
         <button
@@ -449,7 +450,7 @@ export default function PortfolioPage() {
       <div className="mb-4 hidden flex-wrap items-center gap-6 md:flex">
         <p>
           <span className="font-semibold">Total value: </span>
-          ${money(totalValue)}
+          $<AnimatedNumber value={totalValue} format={money} />
         </p>
         <p className={totalProfit >= 0 ? "text-green-700 dark:text-green-500" : "text-red-700 dark:text-red-500"}>
           <span className="font-semibold text-inherit">Total profit/loss: </span>
@@ -470,7 +471,9 @@ export default function PortfolioPage() {
         </button>
       </div>
 
-      <PortfolioHistoryChart currency="usd" />
+      <FadeInUp>
+        <PortfolioHistoryChart currency="usd" />
+      </FadeInUp>
 
       <form
         onSubmit={handleAdd}
@@ -510,7 +513,7 @@ export default function PortfolioPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="min-h-11 w-full rounded-lg border border-[var(--input-border)] px-4 py-2 md:min-h-0 md:w-auto"
+          className="min-h-11 w-full rounded-lg border border-[var(--input-border)] px-4 py-2 transition hover:shadow-lg hover:shadow-green-500/20 md:min-h-0 md:w-auto"
         >
           Add
         </button>

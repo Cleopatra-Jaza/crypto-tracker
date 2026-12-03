@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { formatMoney } from "@/lib/currency";
+import { StaggerContainer, StaggerItem, AnimatedNumber } from "@/components/MotionPrimitives";
 
 type Coin = {
   id: string;
@@ -79,8 +80,8 @@ export default function MarketOverview({
 
   return (
     <div className="mb-6 min-w-0">
-      <div className="hidden md:grid md:grid-cols-3 gap-4 min-w-0">
-      <div className="min-w-0 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] p-4">
+      <StaggerContainer className="hidden md:grid md:grid-cols-3 gap-4 min-w-0">
+      <StaggerItem className="min-w-0 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] p-4">
         <h3 className="mb-2 text-sm font-semibold text-[var(--foreground)]">Fear & Greed</h3>
         {fgLoading ? (
           <div className="space-y-2">
@@ -92,7 +93,11 @@ export default function MarketOverview({
         ) : (
           <>
             <div className="mb-1 flex items-baseline gap-2">
-              <span className="text-2xl font-bold">{fearGreed.value}</span>
+              <AnimatedNumber
+                value={fearGreed.value}
+                format={(n) => String(Math.round(n))}
+                className="text-2xl font-bold"
+              />
               <span className="text-sm text-[var(--foreground)]">{fearGreed.classification}</span>
             </div>
             <div className="relative mt-2 h-2 w-full rounded bg-[var(--skeleton)]">
@@ -115,9 +120,9 @@ export default function MarketOverview({
             </p>
           </>
         )}
-      </div>
+      </StaggerItem>
 
-      <div className="min-w-0 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] p-4">
+      <StaggerItem className="min-w-0 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] p-4">
         <div className="mb-2 flex items-center justify-between">
           <h3 className="text-sm font-semibold text-[var(--foreground)]">Top gainers / losers (24h)</h3>
         </div>
@@ -157,9 +162,9 @@ export default function MarketOverview({
             ))}
           </ul>
         )}
-      </div>
+      </StaggerItem>
 
-      <div className="min-w-0 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] p-4">
+      <StaggerItem className="min-w-0 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] p-4">
         <h3 className="mb-2 text-sm font-semibold text-[var(--foreground)]">Trending</h3>
         {trLoading ? (
           <div className="space-y-2">
@@ -187,8 +192,8 @@ export default function MarketOverview({
           ))}
           </ul>
         )}
-      </div>
-    </div>
+      </StaggerItem>
+    </StaggerContainer>
 
     <div className="md:hidden space-y-3 min-w-0">
       <div className="grid grid-cols-2 gap-3">

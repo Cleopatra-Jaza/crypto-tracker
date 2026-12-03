@@ -292,7 +292,7 @@ export default function AlertsView() {
         <button
           type="submit"
           disabled={submitting}
-          className="min-h-11 w-full rounded-lg border border-green-500 bg-green-500 px-4 py-2 text-black disabled:opacity-50 md:min-h-0 md:w-auto"
+            className="min-h-11 w-full rounded-lg border border-green-500 bg-green-500 px-4 py-2 text-black transition hover:shadow-lg hover:shadow-green-500/20 disabled:opacity-50 md:min-h-0 md:w-auto"
         >
           Add alert
         </button>
