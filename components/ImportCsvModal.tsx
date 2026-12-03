@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { parsePortfolioCsv, type CoinLike, type ImportRow } from "@/lib/csvImport";
+import { useToast } from "@/components/Toast";
 
 type Props = {
   open: boolean;
@@ -14,6 +15,7 @@ type Props = {
 export default function ImportCsvModal({ open, onClose, coins, onImported }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const reduce = useReducedMotion();
+  const toast = useToast();
   const [fileName, setFileName] = useState("");
   const [rows, setRows] = useState<ImportRow[]>([]);
   const [fatalError, setFatalError] = useState<string | null>(null);
@@ -75,6 +77,11 @@ export default function ImportCsvModal({ open, onClose, coins, onImported }: Pro
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Import failed");
       setDone(typeof data.imported === "number" ? data.imported : validRows.length);
+      toast.push(
+        `Imported ${typeof data.imported === "number" ? data.imported : validRows.length} holding${
+          (typeof data.imported === "number" ? data.imported : validRows.length) === 1 ? "" : "s"
+        }`
+      );
       await onImported();
     } catch (err) {
       setImportError(err instanceof Error ? err.message : "Import failed");

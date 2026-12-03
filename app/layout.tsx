@@ -13,6 +13,7 @@ import BottomNav from "@/components/BottomNav";
 import Logo from "@/components/Logo";
 import PushServiceWorkerRegistrar from "@/components/PushServiceWorkerRegistrar";
 import ScrollProgress from "@/components/ScrollProgress";
+import { ToastProvider } from "@/components/Toast";
 import { SITE } from "@/lib/site";
 
 const geistSans = Geist({
@@ -65,8 +66,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="min-h-full flex flex-col">
+      <ToastProvider>
       <ScrollProgress />
-      <header className="relative flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[var(--card-border)] px-4 py-3 md:flex-nowrap md:items-center md:justify-between md:py-2">
+      <header
+        className="sticky top-0 z-40 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[var(--card-border)] px-4 py-3 backdrop-blur-md md:flex-nowrap md:items-center md:justify-between md:py-2"
+        style={{ backgroundColor: "color-mix(in srgb, var(--background) 82%, transparent)" }}
+      >
         <div className="flex min-w-0 items-center gap-2 md:gap-4">
           <Link href="/" className="flex min-w-0 items-center gap-2 truncate text-base font-medium md:font-normal">
             <Logo size={28} aria-hidden />
@@ -113,6 +118,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <BottomNav />
       <AlertChecker />
       <PushServiceWorkerRegistrar />
+      </ToastProvider>
     </body>
     </html>
   );

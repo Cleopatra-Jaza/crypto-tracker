@@ -36,7 +36,7 @@ export async function GET(req: Request) {
 
   try {
     const res = await cgFetch(
-      `/coins/markets?vs_currency=${currency}&order=market_cap_desc&per_page=50&page=1&price_change_percentage=24h,7d,30d`,
+      `/coins/markets?vs_currency=${currency}&order=market_cap_desc&per_page=50&page=1&price_change_percentage=24h,7d,30d&sparkline=true`,
       120
     );
     if (!res.ok) {

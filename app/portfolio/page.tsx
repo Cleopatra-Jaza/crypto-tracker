@@ -10,6 +10,7 @@ import ImportCsvModal from "@/components/ImportCsvModal";
 import PortfolioHistoryChart from "@/components/PortfolioHistoryChart";
 import { FadeInUp, StaggerContainer, StaggerItem, AnimatedNumber } from "@/components/MotionPrimitives";
 import AllocationDonut from "@/components/AllocationDonut";
+import EmptyState, { PortfolioIcon } from "@/components/EmptyState";
 
 type Coin = {
   id: string;
@@ -474,6 +475,7 @@ export default function PortfolioPage() {
       </FadeInUp>
 
       <form
+        id="add-holding"
         onSubmit={handleAdd}
         className="mb-6 grid grid-cols-1 gap-3 md:flex md:flex-wrap md:gap-2"
       >
@@ -519,9 +521,25 @@ export default function PortfolioPage() {
       {formError && <p className="mb-4 text-red-700 dark:text-red-500">{formError}</p>}
 
       {!loading && holdings.length === 0 && !unauthorized && (
-        <p className="mb-4 text-[var(--muted)]">
-          No holdings yet. Add your first coin using the form above ↑
-        </p>
+        <div className="mb-4">
+          <EmptyState
+            icon={<PortfolioIcon />}
+            title="No holdings yet"
+            description="Add your first coin above to start tracking value, profit and loss, and allocation over time."
+            action={
+              <button
+                onClick={() =>
+                  document
+                    .getElementById("add-holding")
+                    ?.scrollIntoView({ behavior: "smooth", block: "center" })
+                }
+                className="rounded-lg border border-green-500 bg-green-500 px-4 py-2 text-sm text-black transition hover:shadow-lg hover:shadow-green-500/20"
+              >
+                Add a holding
+              </button>
+            }
+          />
+        </div>
       )}
 
       <div className="hidden overflow-x-auto md:block">

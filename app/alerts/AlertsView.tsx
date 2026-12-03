@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { formatMoney } from "@/lib/currency";
 import { usePushNotifications } from "@/lib/usePushNotifications";
+import EmptyState, { AlertsIcon } from "@/components/EmptyState";
+import { useToast } from "@/components/Toast";
 
 type Coin = { id: string; name: string; current_price: number };
 type Alert = {
@@ -33,6 +35,7 @@ export default function AlertsView() {
   const [notif, setNotif] = useState<NotificationPermission | "unsupported">("default");
   const [notifyEmail, setNotifyEmail] = useState(false);
   const push = usePushNotifications();
+  const toast = useToast();
 
   async function load() {
     setLoading(true);
@@ -95,6 +98,7 @@ export default function AlertsView() {
       }
       setTargetPrice("");
       await load();
+      toast.push("Price alert created");
     } finally {
       setSubmitting(false);
     }
@@ -209,6 +213,7 @@ export default function AlertsView() {
       {checkErr && <p className="mb-2 break-words text-sm text-red-700 dark:text-red-500">{checkErr}</p>}
 
       <form
+        id="new-alert"
         onSubmit={onSubmit}
         className="mb-4 space-y-3 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] p-3 md:rounded-lg md:p-4"
       >
@@ -308,7 +313,25 @@ export default function AlertsView() {
         <>
           <h2 className="mb-2 text-lg font-semibold md:text-xl">Active alerts</h2>
           {active.length === 0 ? (
-            <p className="mb-6 text-sm text-[var(--muted)]">No active alerts.</p>
+            <div className="mb-6">
+              <EmptyState
+                icon={<AlertsIcon />}
+                title="No active alerts"
+                description="Create an alert above to get notified when a coin crosses your target price."
+                action={
+                  <button
+                    onClick={() =>
+                      document
+                        .getElementById("new-alert")
+                        ?.scrollIntoView({ behavior: "smooth", block: "center" })
+                    }
+                    className="rounded-lg border border-green-500 bg-green-500 px-4 py-2 text-sm text-black transition hover:shadow-lg hover:shadow-green-500/20"
+                  >
+                    Create an alert
+                  </button>
+                }
+              />
+            </div>
           ) : (
             <>
               <ul className="mb-6 space-y-2 md:hidden">

@@ -10,6 +10,9 @@ import { useFxRates } from "@/lib/useFxRates";
 import { convertUsdToFiat } from "@/lib/fx";
 import MarketOverview from "@/components/MarketOverview";
 import MobileCoinList from "@/components/MobileCoinList";
+import Sparkline from "@/components/Sparkline";
+import EmptyState, { WatchlistIcon } from "@/components/EmptyState";
+import { useToast } from "@/components/Toast";
 
 type Coin = {
   id: string;
@@ -23,6 +26,7 @@ type Coin = {
   total_volume: number | null;
   price_change_percentage_7d_in_currency: number | null;
   price_change_percentage_30d_in_currency: number | null;
+  sparkline?: number[] | null;
 };
 
 type SearchResult = {
@@ -59,6 +63,7 @@ export default function Home() {
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
 
   const fxRates = useFxRates();
+  const toast = useToast();
 
   const { prices: livePrices, status: liveStatus } = useLivePrices(coins, true);
 
@@ -269,9 +274,15 @@ export default function Home() {
   }, [watchlist, loaded, signedIn]);
 
   function toggleWatch(id: string) {
+    const name = coins.find((c) => c.id === id)?.name ?? id;
     if (!signedIn) {
+      const adding = !watchlist.includes(id);
       setWatchlist((prev) =>
         prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+      );
+      toast.push(
+        `${name} ${adding ? "added to" : "removed from"} watchlist`,
+        adding ? "success" : "info"
       );
       return;
     }
@@ -279,6 +290,10 @@ export default function Home() {
     const wasIn = watchlist.includes(id);
     setWatchlist((prev) =>
       wasIn ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+    toast.push(
+      `${name} ${wasIn ? "removed from" : "added to"} watchlist`,
+      wasIn ? "info" : "success"
     );
 
     (async () => {
@@ -447,9 +462,19 @@ export default function Home() {
       ) : null}
       {error && <p className="text-red-700 dark:text-red-500">Error: {error}</p>}
       {showWatchlist && watchlist.length === 0 && (
-        <p className="text-[var(--muted)]">
-          Watchlist empty. Coin pakkathula irukkra ☆ click pannunga.
-        </p>
+        <EmptyState
+          icon={<WatchlistIcon />}
+          title="Your watchlist is empty"
+          description="Tap the ☆ next to any coin in the market table to pin it here for quick tracking."
+          action={
+            <button
+              onClick={() => setShowWatchlist(false)}
+              className="rounded-lg border border-[var(--input-border)] px-4 py-2 text-sm transition hover:shadow-lg hover:shadow-green-500/20"
+            >
+              Browse market
+            </button>
+          }
+        />
       )}
 
       {!loading && (
@@ -487,6 +512,7 @@ export default function Home() {
                 7d{arrow("price_change_percentage_7d_in_currency")}
               </th>
               <th className="p-2 md:p-3 text-sm md:text-base text-right whitespace-nowrap">30d</th>
+              <th className="p-2 md:p-3 text-sm md:text-base text-right whitespace-nowrap">7D</th>
               <th
                 className={headerClass("text-right whitespace-nowrap")}
                 onClick={() => handleSort("market_cap")}
@@ -572,6 +598,9 @@ export default function Home() {
                     }`}
                   >
                     {pct30 == null ? "-" : `${pct30.toFixed(2)}%`}
+                  </td>
+                  <td className="p-2 md:p-3 text-right whitespace-nowrap">
+                    <Sparkline data={coin.sparkline ?? []} positive={(pct7 ?? 0) >= 0} />
                   </td>
                   <td className="p-2 md:p-3 text-sm md:text-base text-right whitespace-nowrap">
                     {formatCompactMoney(coin.market_cap, currency)}

@@ -80,8 +80,17 @@ export default function MarketOverview({
   }
 
   return (
-    <div className="mb-6 min-w-0">
-      <StaggerContainer className="hidden md:grid md:grid-cols-3 gap-4 min-w-0">
+    <div className="relative mb-6 min-w-0">
+      {fearGreed && !fgLoading && !fgError && (
+        <div
+          className="pointer-events-none absolute inset-0 z-0"
+          style={{
+            backgroundImage: `radial-gradient(60% 80% at 50% 0%, ${fgGlow(fearGreed.value)} 0%, transparent 70%)`,
+          }}
+          aria-hidden
+        />
+      )}
+      <StaggerContainer className="relative z-10 hidden md:grid md:grid-cols-3 gap-4 min-w-0">
       <StaggerItem className="min-w-0 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] p-4">
         <h3 className="mb-2 text-sm font-semibold text-[var(--foreground)]">Fear & Greed</h3>
         {fgLoading ? (
@@ -190,7 +199,7 @@ export default function MarketOverview({
       </StaggerItem>
     </StaggerContainer>
 
-    <div className="md:hidden space-y-3 min-w-0">
+    <div className="relative z-10 md:hidden space-y-3 min-w-0">
       <div className="grid grid-cols-2 gap-3">
         <div className="min-w-0 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] p-3">
           <h3 className="mb-1 text-xs font-semibold text-[var(--foreground)]">Fear & Greed</h3>
@@ -278,4 +287,10 @@ function fgHex(v: number) {
   if (v <= 55) return "#9ca3af";
   if (v <= 75) return "#84cc16";
   return "#22c55e";
+}
+
+function fgGlow(v: number) {
+  if (v <= 24) return "rgba(244, 63, 94, 0.14)";
+  if (v <= 44) return "rgba(245, 158, 11, 0.14)";
+  return "rgba(16, 185, 129, 0.14)";
 }
