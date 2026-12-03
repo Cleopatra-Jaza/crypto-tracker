@@ -13,6 +13,7 @@ import { convertUsdToFiat } from "@/lib/fx";
 import { motion, useReducedMotion } from "framer-motion";
 import { AnimatedNumber } from "@/components/MotionPrimitives";
 import DcaCalculator from "@/components/DcaCalculator";
+import CopySnapshotButton from "@/components/CopySnapshotButton";
 import {
   createChart,
   AreaSeries,
@@ -783,6 +784,20 @@ export default function CoinDetail({ id }: { id: string }) {
           </div>
         )}
       </motion.div>
+
+      <div className="mb-4">
+        <CopySnapshotButton
+          text={() => {
+            const href = typeof window !== "undefined" ? window.location.href : "";
+            const price = displayPrice != null ? formatMoney(displayPrice, displayCurrency) : "—";
+            const ch =
+              details?.change24h != null
+                ? `${details.change24h >= 0 ? "+" : ""}${details.change24h.toFixed(2)}%`
+                : "—";
+            return `${details?.name ?? id} (${(details?.symbol ?? "").toUpperCase()}): ${price} · 24h ${ch} · ${href}`;
+          }}
+        />
+      </div>
 
       <div className="mb-4 flex gap-2 overflow-x-auto w-full min-w-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
         {RANGES.map((r) => {

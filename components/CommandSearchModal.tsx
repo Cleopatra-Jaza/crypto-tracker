@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useIsMobile } from "@/lib/useIsMobile";
 
 type SearchResult = {
   id: string;
@@ -25,6 +26,7 @@ export default function CommandSearchModal({
 }) {
   const router = useRouter();
   const reduce = useReducedMotion();
+  const isMobile = useIsMobile();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -150,7 +152,7 @@ export default function CommandSearchModal({
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-[100] flex items-start justify-center px-4 pt-[10vh] md:pt-[15vh]"
+          className="fixed inset-0 z-[100] flex items-end justify-center sm:items-start sm:px-4 sm:pt-[10vh] md:pt-[15vh]"
           role="dialog"
           aria-modal="true"
           aria-label="Search coins"
@@ -172,12 +174,25 @@ export default function CommandSearchModal({
             onMouseDown={onClose}
           />
           <motion.div
-            className="relative w-full max-w-xl overflow-hidden rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] shadow-2xl"
-            initial={reduce ? false : { opacity: 0, scale: 0.96, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={reduce ? undefined : { opacity: 0, scale: 0.96, y: 8 }}
-            transition={{ type: "spring", stiffness: 320, damping: 30 }}
+            className={
+              isMobile
+                ? "relative w-full max-h-[85vh] overflow-hidden rounded-t-2xl border-t border-[var(--card-border)] bg-[var(--card-bg)] shadow-2xl"
+                : "relative w-full max-w-xl overflow-hidden rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] shadow-2xl"
+            }
+            initial={isMobile ? { y: "100%" } : reduce ? false : { opacity: 0, scale: 0.96, y: 8 }}
+            animate={isMobile ? { y: 0 } : { opacity: 1, scale: 1, y: 0 }}
+            exit={isMobile ? { y: "100%" } : reduce ? undefined : { opacity: 0, scale: 0.96, y: 8 }}
+            transition={{ type: "spring", stiffness: 320, damping: 32 }}
+            drag={isMobile ? "y" : false}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 0.5 }}
+            onDragEnd={(_, info) => {
+              if (info.offset.y > 120 || info.velocity.y > 600) onClose();
+            }}
           >
+            {isMobile && (
+              <div className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-[var(--muted)]/40" />
+            )}
         <div className="flex items-center gap-3 border-b border-[var(--card-border)] px-4">
           <svg
             viewBox="0 0 24 24"

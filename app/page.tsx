@@ -14,6 +14,8 @@ import Sparkline from "@/components/Sparkline";
 import EmptyState, { WatchlistIcon } from "@/components/EmptyState";
 import { useToast } from "@/components/Toast";
 import MarketTicker from "@/components/MarketTicker";
+import { motion } from "framer-motion";
+import { triggerHaptic } from "@/lib/haptics";
 
 type Coin = {
   id: string;
@@ -275,6 +277,7 @@ export default function Home() {
   }, [watchlist, loaded, signedIn]);
 
   function toggleWatch(id: string) {
+    triggerHaptic();
     const name = coins.find((c) => c.id === id)?.name ?? id;
     if (!signedIn) {
       const adding = !watchlist.includes(id);
@@ -538,13 +541,15 @@ export default function Home() {
               return (
                 <tr key={coin.id} className="border-b border-[var(--card-border)] transition-colors hover:bg-[var(--hover-bg)]">
                   <td className="p-2 md:p-3 w-10 min-w-10 sticky left-0 z-10 bg-[var(--background)] md:static whitespace-nowrap">
-                    <button
+                    <motion.button
+                      type="button"
                       onClick={() => toggleWatch(coin.id)}
+                      whileTap={{ scale: 0.9 }}
                       className="text-xl"
                       aria-label="Toggle watchlist"
                     >
                       {starred ? "⭐" : "☆"}
-                    </button>
+                    </motion.button>
                   </td>
                   <td className="p-2 md:p-3 text-sm md:text-base whitespace-nowrap">{coin.market_cap_rank ?? "-"}</td>
                   <td className="p-2 md:p-3 sticky left-10 z-10 bg-[var(--background)] md:static border-r border-[var(--card-border)]">

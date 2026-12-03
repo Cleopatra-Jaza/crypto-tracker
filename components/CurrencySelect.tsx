@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { CURRENCIES } from "@/lib/currency";
 import { useCurrency } from "@/lib/useCurrency";
+import { triggerHaptic } from "@/lib/haptics";
 
 export default function CurrencySelect() {
   const [currency, setCurrency] = useCurrency();
@@ -31,15 +32,19 @@ export default function CurrencySelect() {
 
   return (
     <div ref={ref} className="relative">
-      <button
+      <motion.button
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          triggerHaptic();
+          setOpen((o) => !o);
+        }}
+        whileTap={reduce ? undefined : { scale: 0.97 }}
         aria-haspopup="listbox"
         aria-expanded={open}
         className="rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-2 py-1 text-sm"
       >
         {current.label}
-      </button>
+      </motion.button>
       <AnimatePresence>
         {open && (
           <motion.ul
@@ -57,6 +62,7 @@ export default function CurrencySelect() {
                   role="option"
                   aria-selected={c.code === currency}
                   onClick={() => {
+                    triggerHaptic();
                     setCurrency(c.code);
                     setOpen(false);
                   }}

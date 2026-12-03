@@ -54,6 +54,8 @@ Real-time cryptocurrency tracker built with Next.js.
 - Smooth Framer Motion animations (page transitions, staggered cards, animated numbers) that respect `prefers-reduced-motion`.
 - Frosted-glass sticky navigation, a top scroll-progress indicator, and animated toast notifications.
 - Live market ticker marquee (auto-scrolling, pauses on hover/touch) and cursor-spotlight overview cards.
+- Mobile-first bottom-sheet modals (search & CSV import) with a drag handle and swipe-down-to-close, plus subtle haptic feedback and tap-scale micro-interactions.
+- Quick "Copy Snapshot" sharing of a coin or portfolio summary to the clipboard.
 - Installable PWA with app icons/logo and manifest.
 - Responsive layout.
 - Privacy and terms pages.

@@ -11,6 +11,8 @@ test.describe("Global search (Cmd/Ctrl+K)", () => {
   }) => {
     await page.goto("/");
 
+    // Wait for the search trigger to mount (ensures the Cmd/Ctrl+K listener is attached).
+    await expect(page.getByRole("button", { name: "Search coins (Ctrl+K)" })).toBeVisible();
     await page.keyboard.press("Control+K");
 
     const dialog = page.getByRole("dialog", { name: "Search coins" });

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
+import { triggerHaptic } from "@/lib/haptics";
 
 const tabs = [
   {
@@ -90,6 +91,7 @@ export default function BottomNav() {
             <li key={t.href} style={{ flex: 1 }}>
               <Link
                 href={t.href}
+                onClick={() => triggerHaptic()}
                 aria-current={active ? "page" : undefined}
                 style={{
                   display: "flex",

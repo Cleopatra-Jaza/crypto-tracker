@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { triggerHaptic } from "@/lib/haptics";
 
 export default function ThemeToggle() {
   const [dark, setDark] = useState(false);
@@ -14,6 +15,7 @@ export default function ThemeToggle() {
   }, []);
 
   function toggle() {
+    triggerHaptic();
     const next = !dark;
     setDark(next);
     try {
@@ -28,9 +30,10 @@ export default function ThemeToggle() {
   }
 
   return (
-    <button
+    <motion.button
       type="button"
       onClick={toggle}
+      whileTap={reduce ? undefined : { scale: 0.97 }}
       className="rounded-lg border border-[var(--input-border)] px-3 py-2"
       aria-label="Toggle theme"
     >
@@ -46,6 +49,6 @@ export default function ThemeToggle() {
           {dark ? "☀️" : "🌙"}
         </motion.span>
       </AnimatePresence>
-    </button>
+    </motion.button>
   );
 }

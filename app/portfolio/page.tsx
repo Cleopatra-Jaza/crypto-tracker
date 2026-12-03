@@ -12,6 +12,7 @@ import { FadeInUp, StaggerContainer, StaggerItem, AnimatedNumber } from "@/compo
 import AllocationDonut from "@/components/AllocationDonut";
 import EmptyState, { PortfolioIcon } from "@/components/EmptyState";
 import Spotlight from "@/components/Spotlight";
+import CopySnapshotButton from "@/components/CopySnapshotButton";
 
 type Coin = {
   id: string;
@@ -433,7 +434,7 @@ export default function PortfolioPage() {
         </StaggerItem>
       </StaggerContainer>
 
-      <div className="mb-4 flex gap-2 md:hidden">
+      <div className="mb-4 flex flex-wrap gap-2 md:hidden">
         <button
           onClick={exportCSV}
           disabled={holdings.length === 0}
@@ -447,6 +448,16 @@ export default function PortfolioPage() {
         >
           Import CSV
         </button>
+        <CopySnapshotButton
+          text={() => {
+            const href = typeof window !== "undefined" ? window.location.href : "";
+            const roi =
+              totalProfitPercent != null
+                ? `${totalProfitPercent >= 0 ? "+" : ""}${totalProfitPercent.toFixed(2)}%`
+                : "—";
+            return `My crypto portfolio: $${money(totalValue)} · ROI ${roi} · ${href}`;
+          }}
+        />
       </div>
 
       <div className="mb-4 hidden flex-wrap items-center gap-6 md:flex">
@@ -471,6 +482,16 @@ export default function PortfolioPage() {
         >
           Import CSV
         </button>
+        <CopySnapshotButton
+          text={() => {
+            const href = typeof window !== "undefined" ? window.location.href : "";
+            const roi =
+              totalProfitPercent != null
+                ? `${totalProfitPercent >= 0 ? "+" : ""}${totalProfitPercent.toFixed(2)}%`
+                : "—";
+            return `My crypto portfolio: $${money(totalValue)} · ROI ${roi} · ${href}`;
+          }}
+        />
       </div>
 
       <FadeInUp>
