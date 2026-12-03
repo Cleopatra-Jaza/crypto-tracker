@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { formatMoney } from "@/lib/currency";
 import { StaggerContainer, StaggerItem, AnimatedNumber } from "@/components/MotionPrimitives";
+import FearGreedGauge from "@/components/FearGreedGauge";
 
 type Coin = {
   id: string;
@@ -91,21 +92,15 @@ export default function MarketOverview({
         ) : fgError || !fearGreed ? (
           <p className="text-sm text-[var(--muted)]">Unavailable</p>
         ) : (
-          <>
-            <div className="mb-1 flex items-baseline gap-2">
+          <div className="flex flex-col items-center">
+            <FearGreedGauge value={fearGreed.value} color={fgHex(fearGreed.value)} />
+            <div className="mt-1 flex items-baseline gap-2">
               <AnimatedNumber
                 value={fearGreed.value}
                 format={(n) => String(Math.round(n))}
                 className="text-2xl font-bold"
               />
               <span className="text-sm text-[var(--foreground)]">{fearGreed.classification}</span>
-            </div>
-            <div className="relative mt-2 h-2 w-full rounded bg-[var(--skeleton)]">
-              <div
-                className={`absolute top-0 h-2 w-2 -translate-x-1/2 rounded-full ${fgColor(fearGreed.value)}`}
-                style={{ left: `${Math.min(100, Math.max(0, fearGreed.value))}%` }}
-              />
-              <div className="h-2 rounded bg-gradient-to-r from-red-500 via-gray-400 to-green-500 opacity-40" />
             </div>
             <p className="mt-2 text-xs text-[var(--muted)]">
               Source:{" "}
@@ -118,7 +113,7 @@ export default function MarketOverview({
                 alternative.me
               </a>
             </p>
-          </>
+          </div>
         )}
       </StaggerItem>
 
@@ -275,4 +270,12 @@ function fgTextColor(v: number) {
   if (v <= 55) return "text-[var(--muted)]";
   if (v <= 75) return "text-lime-500";
   return "text-green-500";
+}
+
+function fgHex(v: number) {
+  if (v <= 24) return "#ef4444";
+  if (v <= 44) return "#f97316";
+  if (v <= 55) return "#9ca3af";
+  if (v <= 75) return "#84cc16";
+  return "#22c55e";
 }

@@ -9,6 +9,7 @@ import { useLivePrices } from "@/lib/useLivePrices";
 import ImportCsvModal from "@/components/ImportCsvModal";
 import PortfolioHistoryChart from "@/components/PortfolioHistoryChart";
 import { FadeInUp, StaggerContainer, StaggerItem, AnimatedNumber } from "@/components/MotionPrimitives";
+import AllocationDonut from "@/components/AllocationDonut";
 
 type Coin = {
   id: string;
@@ -376,9 +377,6 @@ export default function PortfolioPage() {
     },
     []
   );
-  const donutLabel = `Portfolio allocation: ${donutAlloc
-    .map((d) => `${d.name} ${d.percent.toFixed(1)}%`)
-    .join(", ")}`;
 
   return (
     <main className="mx-auto max-w-4xl w-full min-w-0 px-4 py-6 pb-24 md:px-6 md:py-6 md:pb-0">
@@ -958,43 +956,10 @@ export default function PortfolioPage() {
           <div className="flex flex-col gap-4 md:flex-row md:items-start">
             {donutAlloc.length > 0 && (
               <div className="flex w-full flex-col items-center gap-3 md:w-auto md:flex-row md:items-center">
-                <div className="relative" style={{ width: 180, height: 180 }}>
-                  <svg
-                    viewBox="0 0 42 42"
-                    width="180"
-                    height="180"
-                    role="img"
-                    aria-label={donutLabel}
-                    className="block -rotate-90"
-                  >
-                    <circle
-                      cx="21"
-                      cy="21"
-                      r="15.9155"
-                      fill="transparent"
-                      stroke="#374151"
-                      strokeWidth="6"
-                    />
-                    {donutSegments.map((s, i) => (
-                      <circle
-                        key={`${s.name}-${i}`}
-                        cx="21"
-                        cy="21"
-                        r="15.9155"
-                        fill="transparent"
-                        stroke={s.color}
-                        strokeWidth="6"
-                        strokeDasharray={`${s.percent} ${100 - s.percent}`}
-                        strokeDashoffset={-s.offset}
-                      />
-                    ))}
-                  </svg>
-                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                    <span className="text-sm font-semibold">
-                      ${Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(totalValue)}
-                    </span>
-                  </div>
-                </div>
+                <AllocationDonut
+                  segments={donutSegments}
+                  totalLabel={`$${Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(totalValue)}`}
+                />
                 <ul className="w-full space-y-1 text-sm md:w-auto">
                   {donutAlloc.map((d, i) => (
                     <li key={`${d.name}-${i}`} className="flex items-center gap-2">

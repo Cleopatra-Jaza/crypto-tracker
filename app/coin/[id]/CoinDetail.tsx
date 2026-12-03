@@ -11,6 +11,7 @@ import { useLivePrices } from "@/lib/useLivePrices";
 import { useFxRates } from "@/lib/useFxRates";
 import { convertUsdToFiat } from "@/lib/fx";
 import { motion } from "framer-motion";
+import { AnimatedNumber } from "@/components/MotionPrimitives";
 import {
   createChart,
   AreaSeries,
@@ -753,7 +754,10 @@ export default function CoinDetail({ id }: { id: string }) {
                   : ""
               }`}
             >
-              {formatMoney(displayPrice, displayCurrency)}
+              <AnimatedNumber
+                value={displayPrice}
+                format={(n) => formatMoney(n, displayCurrency)}
+              />
             </span>
             {details?.change24h != null && (
               <span
