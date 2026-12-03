@@ -7,6 +7,7 @@ import Image from "next/image";
 import { escapeCsvCell, buildCsv } from "@/lib/csv";
 import { useLivePrices } from "@/lib/useLivePrices";
 import ImportCsvModal from "@/components/ImportCsvModal";
+import PortfolioHistoryChart from "@/components/PortfolioHistoryChart";
 
 type Coin = {
   id: string;
@@ -468,6 +469,8 @@ export default function PortfolioPage() {
           Import CSV
         </button>
       </div>
+
+      <PortfolioHistoryChart currency="usd" />
 
       <form
         onSubmit={handleAdd}

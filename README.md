@@ -32,6 +32,7 @@ Real-time cryptocurrency tracker built with Next.js.
 - GitHub and Google sign-in with Auth.js.
 - Watchlist synced across devices.
 - Portfolio with profit/loss and allocation.
+- Portfolio historical performance chart (7D/30D/90D/1Y) showing total value change over time.
 - CSV export and CSV import with preview and validation.
 - Price alerts with in-app checks while the site is open and optional email alerts.
 
