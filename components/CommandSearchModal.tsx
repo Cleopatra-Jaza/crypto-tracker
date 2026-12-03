@@ -117,19 +117,26 @@ export default function CommandSearchModal({
     router.push(`/coin/${id}`);
   }
 
+  function moveActive(delta: number) {
+    if (results.length === 0) return;
+    setActive((i) => (i + delta + results.length) % results.length);
+  }
+
+  function confirmActive() {
+    const chosen = results[active];
+    if (chosen) openCoin(chosen.id);
+  }
+
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      if (results.length === 0) return;
-      setActive((i) => (i + 1) % results.length);
+      moveActive(1);
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      if (results.length === 0) return;
-      setActive((i) => (i - 1 + results.length) % results.length);
+      moveActive(-1);
     } else if (e.key === "Enter") {
       e.preventDefault();
-      const chosen = results[active];
-      if (chosen) openCoin(chosen.id);
+      confirmActive();
     } else if (e.key === "Escape") {
       e.preventDefault();
       onClose();
@@ -149,7 +156,11 @@ export default function CommandSearchModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" aria-hidden />
+      <div
+        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+        aria-hidden
+        onMouseDown={onClose}
+      />
       <div className="relative w-full max-w-xl overflow-hidden rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] shadow-2xl">
         <div className="flex items-center gap-3 border-b border-[var(--card-border)] px-4">
           <svg
@@ -173,9 +184,14 @@ export default function CommandSearchModal({
             aria-label="Search coin by name or symbol"
             className="min-h-14 w-full bg-transparent text-base outline-none placeholder:text-[var(--muted)]"
           />
-          <kbd className="hidden shrink-0 rounded border border-[var(--input-border)] px-1.5 py-0.5 text-xs text-[var(--muted)] md:inline">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close search"
+            className="shrink-0 rounded border border-[var(--input-border)] px-1.5 py-0.5 text-xs text-[var(--muted)] hover:bg-[var(--hover-bg)]"
+          >
             Esc
-          </kbd>
+          </button>
         </div>
 
         <div className="max-h-[50vh] overflow-y-auto">
@@ -242,12 +258,45 @@ export default function CommandSearchModal({
 
         <div className="flex items-center gap-4 border-t border-[var(--card-border)] px-4 py-2 text-xs text-[var(--muted)]">
           <span className="flex items-center gap-1">
-            <kbd className="rounded border border-[var(--input-border)] px-1">↑</kbd>
-            <kbd className="rounded border border-[var(--input-border)] px-1">↓</kbd>
+            <button
+              type="button"
+              onClick={() => {
+                moveActive(-1);
+                inputRef.current?.focus();
+              }}
+              disabled={results.length === 0}
+              aria-label="Previous result"
+              className="rounded border border-[var(--input-border)] px-1.5 py-0.5 hover:bg-[var(--hover-bg)] disabled:opacity-50"
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                moveActive(1);
+                inputRef.current?.focus();
+              }}
+              disabled={results.length === 0}
+              aria-label="Next result"
+              className="rounded border border-[var(--input-border)] px-1.5 py-0.5 hover:bg-[var(--hover-bg)] disabled:opacity-50"
+            >
+              ↓
+            </button>
             navigate
           </span>
           <span className="flex items-center gap-1">
-            <kbd className="rounded border border-[var(--input-border)] px-1">↵</kbd>
+            <button
+              type="button"
+              onClick={() => {
+                confirmActive();
+                inputRef.current?.focus();
+              }}
+              disabled={results.length === 0}
+              aria-label="Open highlighted result"
+              className="rounded border border-[var(--input-border)] px-1.5 py-0.5 hover:bg-[var(--hover-bg)] disabled:opacity-50"
+            >
+              ↵
+            </button>
             open
           </span>
         </div>
