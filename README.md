@@ -25,6 +25,7 @@ Real-time cryptocurrency tracker built with Next.js.
 - Line and candlestick charts.
 - SMA, RSI, and MACD indicators.
 - Live last bar on the 1H and All charts following the live price (Binance ranges use USD/USDT; other ranges follow the selected currency).
+- What-If DCA & Investment Calculator (weekly/monthly, 30D/90D/1Y) using historical prices, with animated totals, coins accumulated, current value and ROI.
 
 ### Compare
 - Compare two coins with a percent-change chart and stats side by side.
@@ -149,7 +150,7 @@ npm run dev
 
 ## Testing
 
-Unit tests (Vitest) cover indicators, currency formatting, CSV export, the live-price stream builder, the news feed parser, the alert email builder, the cron token check, multi-currency live-price conversion, and the CSV import parser/validation, and the portfolio historical valuation calculation (107 unit tests). They run with `npm test` and in GitHub Actions (`.github/workflows/ci.yml`) on every push (type check, lint, tests, build).
+Unit tests (Vitest) cover indicators, currency formatting, CSV export, the live-price stream builder, the news feed parser, the alert email builder, the cron token check, multi-currency live-price conversion, and the CSV import parser/validation, the portfolio historical valuation calculation, and the DCA investment calculator (115 unit tests). They run with `npm test` and in GitHub Actions (`.github/workflows/ci.yml`) on every push (type check, lint, tests, build).
 
 End-to-end tests (Playwright) in `tests/e2e/` cover the home page (market table, Fear & Greed, currency switcher), the Global Command Search modal (`Cmd+K` / `Ctrl+K` → Bitcoin detail page with charts), and the news page. They run with `npm run test:e2e` and in a dedicated CI job on every push and pull request.
 

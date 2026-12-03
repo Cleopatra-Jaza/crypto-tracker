@@ -12,6 +12,7 @@ import { useFxRates } from "@/lib/useFxRates";
 import { convertUsdToFiat } from "@/lib/fx";
 import { motion, useReducedMotion } from "framer-motion";
 import { AnimatedNumber } from "@/components/MotionPrimitives";
+import DcaCalculator from "@/components/DcaCalculator";
 import {
   createChart,
   AreaSeries,
@@ -904,6 +905,8 @@ export default function CoinDetail({ id }: { id: string }) {
       ) : (
         <div ref={containerRef} className={`w-full min-w-0 ${showRSI || showMACD ? "h-[480px] md:h-[520px]" : "h-[300px] md:h-[400px]"}`} />
       )}
+
+      <DcaCalculator coinId={id} currency={currency} currentPrice={details?.price ?? null} />
 
       {!detailsError && details ? (
         <div className="mt-6 grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-4">
