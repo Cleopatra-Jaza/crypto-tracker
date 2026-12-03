@@ -10,7 +10,7 @@ import { sma, rsi, macd, type Point } from "@/lib/indicators";
 import { useLivePrices } from "@/lib/useLivePrices";
 import { useFxRates } from "@/lib/useFxRates";
 import { convertUsdToFiat } from "@/lib/fx";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { AnimatedNumber } from "@/components/MotionPrimitives";
 import {
   createChart,
@@ -66,6 +66,7 @@ type ChartData =
 
 export default function CoinDetail({ id }: { id: string }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
   const chartRef = useRef<IChartApi | null>(null);
   const mainSeriesRef = useRef<{ update: (bar: unknown) => void } | null>(null);
   const lastBarRef = useRef<
@@ -709,13 +710,23 @@ export default function CoinDetail({ id }: { id: string }) {
         ← Back
       </Link>
 
-      <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:gap-4">
+      <motion.div
+        className="mb-4 flex flex-col gap-3 rounded-xl md:flex-row md:items-center md:gap-4"
+        whileHover={reduce ? undefined : { boxShadow: "0 10px 30px -14px rgba(34,197,94,0.30)" }}
+        transition={{ type: "spring", stiffness: 260, damping: 24 }}
+      >
         <div className="flex min-w-0 items-center gap-3">
-          {details?.image ? (
-            <Image src={details.image} alt={details.name ?? id} width={48} height={48} unoptimized className="h-10 w-10 shrink-0 rounded md:h-12 md:w-12" />
-          ) : (
-            <div className="h-10 w-10 shrink-0 rounded bg-[var(--skeleton)] animate-pulse md:h-12 md:w-12" />
-          )}
+          <motion.div
+            className="shrink-0"
+            whileHover={reduce ? undefined : { rotate: -6, scale: 1.06 }}
+            transition={{ type: "spring", stiffness: 300, damping: 18 }}
+          >
+            {details?.image ? (
+              <Image src={details.image} alt={details.name ?? id} width={48} height={48} unoptimized className="h-10 w-10 shrink-0 rounded md:h-12 md:w-12" />
+            ) : (
+              <div className="h-10 w-10 shrink-0 rounded bg-[var(--skeleton)] animate-pulse md:h-12 md:w-12" />
+            )}
+          </motion.div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h1 className="truncate text-xl font-medium md:text-3xl md:font-bold">
@@ -770,7 +781,7 @@ export default function CoinDetail({ id }: { id: string }) {
             )}
           </div>
         )}
-      </div>
+      </motion.div>
 
       <div className="mb-4 flex gap-2 overflow-x-auto w-full min-w-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
         {RANGES.map((r) => {

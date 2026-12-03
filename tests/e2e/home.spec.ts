@@ -20,14 +20,15 @@ test.describe("Home page", () => {
     await expect(page.getByText("72").first()).toBeVisible();
     await expect(page.getByText("Greed").first()).toBeVisible();
 
-    // Switching currency refetches and re-renders prices.
-    const combobox = page.getByRole("combobox");
-    await expect(combobox).toHaveValue("usd");
+    // Switching currency refetches and re-renders prices (custom dropdown).
+    const currencyButton = page.getByRole("button", { name: "USD" });
+    await expect(currencyButton).toBeVisible();
     const before = await table.innerText();
 
-    await combobox.selectOption("lkr");
+    await currencyButton.click();
+    await page.getByRole("option", { name: "LKR" }).click();
 
-    await expect(combobox).toHaveValue("lkr");
+    await expect(page.getByRole("button", { name: "LKR" })).toBeVisible();
     await expect.poll(() => table.innerText()).not.toBe(before);
     // LKR prices are much larger than USD, so the table no longer shows the
     // original USD value for Bitcoin.

@@ -13,6 +13,7 @@ import MobileCoinList from "@/components/MobileCoinList";
 import Sparkline from "@/components/Sparkline";
 import EmptyState, { WatchlistIcon } from "@/components/EmptyState";
 import { useToast } from "@/components/Toast";
+import MarketTicker from "@/components/MarketTicker";
 
 type Coin = {
   id: string;
@@ -359,6 +360,7 @@ export default function Home() {
 
   return (
     <main className="mx-auto max-w-4xl w-full min-w-0 px-4 py-6 md:px-6">
+      <MarketTicker coins={displayCoins} currency={currency} />
       <div className="mb-4 flex items-center gap-3">
         <h1 className="text-3xl font-bold">Crypto Tracker</h1>
         {liveStatus === "live" && (

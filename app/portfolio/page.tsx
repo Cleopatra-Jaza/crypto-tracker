@@ -11,6 +11,7 @@ import PortfolioHistoryChart from "@/components/PortfolioHistoryChart";
 import { FadeInUp, StaggerContainer, StaggerItem, AnimatedNumber } from "@/components/MotionPrimitives";
 import AllocationDonut from "@/components/AllocationDonut";
 import EmptyState, { PortfolioIcon } from "@/components/EmptyState";
+import Spotlight from "@/components/Spotlight";
 
 type Coin = {
   id: string;
@@ -402,13 +403,15 @@ export default function PortfolioPage() {
       {error && <p className="text-red-700 dark:text-red-500">Error: {error}</p>}
 
       <StaggerContainer className="mb-4 grid grid-cols-2 gap-2 md:hidden">
-        <StaggerItem className="min-w-0 rounded border border-[var(--card-border)] bg-[var(--card-bg)] p-3">
+        <StaggerItem className="relative overflow-hidden min-w-0 rounded border border-[var(--card-border)] bg-[var(--card-bg)] p-3">
+          <Spotlight />
           <div className="text-xs text-[var(--muted)]">Total value</div>
           <div className="break-words text-lg font-medium tabular-nums">
             $<AnimatedNumber value={totalValue} format={money} />
           </div>
         </StaggerItem>
-        <StaggerItem className="min-w-0 rounded border border-[var(--card-border)] bg-[var(--card-bg)] p-3">
+        <StaggerItem className="relative overflow-hidden min-w-0 rounded border border-[var(--card-border)] bg-[var(--card-bg)] p-3">
+          <Spotlight />
           <div className="text-xs text-[var(--muted)]">Total profit/loss</div>
           <div
             className={`break-words text-lg font-medium tabular-nums ${

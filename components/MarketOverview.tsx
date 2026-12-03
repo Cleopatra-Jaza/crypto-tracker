@@ -6,6 +6,7 @@ import Image from "next/image";
 import { formatMoney } from "@/lib/currency";
 import { StaggerContainer, StaggerItem, AnimatedNumber } from "@/components/MotionPrimitives";
 import FearGreedGauge from "@/components/FearGreedGauge";
+import Spotlight from "@/components/Spotlight";
 
 type Coin = {
   id: string;
@@ -91,7 +92,8 @@ export default function MarketOverview({
         />
       )}
       <StaggerContainer className="relative z-10 hidden md:grid md:grid-cols-3 gap-4 min-w-0">
-      <StaggerItem className="min-w-0 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] p-4">
+      <StaggerItem className="relative overflow-hidden min-w-0 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] p-4">
+        <Spotlight />
         <h3 className="mb-2 text-sm font-semibold text-[var(--foreground)]">Fear & Greed</h3>
         {fgLoading ? (
           <div className="space-y-2">
@@ -126,7 +128,8 @@ export default function MarketOverview({
         )}
       </StaggerItem>
 
-      <StaggerItem className="min-w-0 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] p-4">
+      <StaggerItem className="relative overflow-hidden min-w-0 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] p-4">
+        <Spotlight />
         <div className="mb-2 flex items-center justify-between">
           <h3 className="text-sm font-semibold text-[var(--foreground)]">Top gainers / losers (24h)</h3>
         </div>
@@ -168,7 +171,8 @@ export default function MarketOverview({
         )}
       </StaggerItem>
 
-      <StaggerItem className="min-w-0 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] p-4">
+      <StaggerItem className="relative overflow-hidden min-w-0 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] p-4">
+        <Spotlight />
         <h3 className="mb-2 text-sm font-semibold text-[var(--foreground)]">Trending</h3>
         {trLoading ? (
           <div className="space-y-2">
