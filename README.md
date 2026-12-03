@@ -115,6 +115,15 @@ npm run dev
 ![Portfolio tracker](public/screenshots/portfolio.png)
 *Portfolio: holdings, profit/loss and allocation*
 
+![Portfolio historical performance chart](public/screenshots/portfolio-chart.png)
+*Portfolio: historical performance chart with total value change over 7D/30D/90D/1Y*
+
+![Import CSV modal](public/screenshots/csv-import.png)
+*Portfolio: CSV import with parsed-row preview and validation errors highlighted*
+
+![Global command search](public/screenshots/search.png)
+*Global search: Cmd+K / Ctrl+K command modal to search coins and open a coin page*
+
 ### Phone
 
 <table>
@@ -136,7 +145,7 @@ npm run dev
 
 ## Testing
 
-Unit tests (Vitest) cover indicators, currency formatting, CSV export, the live-price stream builder, the news feed parser, the alert email builder, the cron token check, multi-currency live-price conversion, and the CSV import parser/validation (98 unit tests). They run with `npm test` and in GitHub Actions (`.github/workflows/ci.yml`) on every push (type check, lint, tests, build).
+Unit tests (Vitest) cover indicators, currency formatting, CSV export, the live-price stream builder, the news feed parser, the alert email builder, the cron token check, multi-currency live-price conversion, and the CSV import parser/validation, and the portfolio historical valuation calculation (107 unit tests). They run with `npm test` and in GitHub Actions (`.github/workflows/ci.yml`) on every push (type check, lint, tests, build).
 
 End-to-end tests (Playwright) in `tests/e2e/` cover the home page (market table, Fear & Greed, currency switcher), the Global Command Search modal (`Cmd+K` / `Ctrl+K` → Bitcoin detail page with charts), and the news page. They run with `npm run test:e2e` and in a dedicated CI job on every push and pull request.
 
