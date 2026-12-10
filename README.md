@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/hero.svg" alt="Crypto Tracker" width="100%"></p>
+
 # Crypto Tracker
 
 [![CI](https://github.com/Cleopatra-Jaza/crypto-tracker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Cleopatra-Jaza/crypto-tracker/actions/workflows/ci.yml)
@@ -6,7 +8,9 @@ Real-time cryptocurrency tracker built with Next.js.
 
 **Live demo:** https://crypto-tracker-kappa-ivory.vercel.app
 
-## Features
+<p align="center"><img src="docs/flow.svg" alt="Live price data flow" width="100%"></p>
+
+## <img src="docs/sec-1.svg" alt="Features" width="100%">
 
 ### Market
 - Live prices for the top 50 coins with sorting and market cap, volume, 7d, and 30d columns.
@@ -60,7 +64,7 @@ Real-time cryptocurrency tracker built with Next.js.
 - Responsive layout.
 - Privacy and terms pages.
 
-## How email alerts work
+## <img src="docs/sec-2.svg" alt="How email alerts work" width="100%">
 
 - The alert form includes an **"Also email me"** option when creating a price alert.
 - A secured server route (`/api/cron/check-alerts`, protected by a secret bearer token) is called by a free external scheduler (cron-job.org) about every 15 minutes. (Vercel Hobby cron runs only once a day.)
@@ -68,7 +72,7 @@ Real-time cryptocurrency tracker built with Next.js.
 - Limits enforced in code: up to 25 email attempts per run, up to 250 emails per UTC day, and at most 10 active email alerts per user (with at most 20 active alerts total per user).
 - **Limitations:** without a custom domain, emails are sent from a free shared sender and can land in the spam folder; checks run about every ~15 minutes so emails can arrive late (this also helps keep the free Neon database within its monthly compute allowance). Email delivery is best effort.
 
-## Architecture notes
+## <img src="docs/sec-3.svg" alt="Architecture notes" width="100%">
 
 - All third-party API calls go through server-side API routes with caching and stale-fallback handling; the CoinGecko API key stays on the server.
 - Shared cache with Upstash Redis for the coin list, with an in-memory cache layer in front (`lib/cache.ts`); other API routes also use server-side caching/revalidation where configured.
@@ -76,11 +80,11 @@ Real-time cryptocurrency tracker built with Next.js.
 - Images use `next/image` with `unoptimized` in the UI.
 - Database migrations are additive and applied before code that depends on them is deployed.
 
-## Tech stack
+## <img src="docs/sec-4.svg" alt="Tech stack" width="100%">
 
 Next.js (App Router), TypeScript, Tailwind CSS, Framer Motion, Lightweight Charts, Auth.js, Prisma 7, PostgreSQL (Neon), Upstash Redis, Brevo, Web Push (web-push + service worker), Vitest, Playwright, GitHub Actions, Vercel, CoinGecko API, alternative.me Fear & Greed API, Binance WebSocket, Cointelegraph/CoinDesk RSS feeds.
 
-## Environment variables
+## <img src="docs/sec-5.svg" alt="Environment variables" width="100%">
 
 List variable names only; never commit real values.
 
@@ -101,14 +105,14 @@ List variable names only; never commit real values.
 - `UPSTASH_REDIS_REST_TOKEN` — Upstash Redis REST token for shared cache
 - `UPSTASH_REDIS_REST_URL` — Upstash Redis REST URL for shared cache
 
-## Run locally
+## <img src="docs/sec-6.svg" alt="Run locally" width="100%">
 
 ```bash
 npm install
 npm run dev
 ```
 
-## Screenshots
+## <img src="docs/sec-7.svg" alt="Screenshots" width="100%">
 
 ![Home: market overview and live prices](public/screenshots/home.png)
 *Home: Fear & Greed, gainers/losers, trending and the live price table*
@@ -150,18 +154,20 @@ npm run dev
   </tr>
 </table>
 
-## Testing
+## <img src="docs/sec-8.svg" alt="Testing" width="100%">
 
 Unit tests (Vitest) cover indicators, currency formatting, CSV export, the live-price stream builder, the news feed parser, the alert email builder, the cron token check, multi-currency live-price conversion, the CSV import parser/validation, portfolio historical valuation, and the DCA investment calculator (115 unit tests). They run with `npm test` and in GitHub Actions (`.github/workflows/ci.yml`) on every push (type check, lint, tests, build).
 
 End-to-end tests (Playwright) in `tests/e2e/` cover the home page (market table, Fear & Greed, currency switcher), the Global Command Search modal (`Cmd+K` / `Ctrl+K` → Bitcoin detail page with charts), and the news page. They run with `npm run test:e2e` and in a dedicated CI job on every push and pull request.
 
-## Known limitations
+## <img src="docs/sec-9.svg" alt="Known limitations" width="100%">
 
 - Free-tier API limits (e.g. CoinGecko rate limits) can cause temporary errors or stale data.
 - Email alerts may arrive late or land in the spam folder; delivery is best effort.
 - Live prices are available for coins available on Binance streams (market cap rank <= 300). The Binance USD (USDT) price is converted to the selected currency (USD, LKR, AED, EUR, GBP, INR) using a cached fiat exchange rate, so the live indicator and price flash work across all supported currencies.
 
-## Credits
+## <img src="docs/sec-10.svg" alt="Credits" width="100%">
 
 Data: CoinGecko. Fear & Greed Index: alternative.me.
+
+<p align="center"><img src="docs/footer.svg" alt="Track it live" width="100%"></p>
