@@ -42,6 +42,10 @@ function getClient(): Redis | null {
   return client;
 }
 
+export function getRedisClient(): Redis | null {
+  return getClient();
+}
+
 function withTimeout<T>(promise: Promise<T>): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {

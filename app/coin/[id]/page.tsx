@@ -1,5 +1,81 @@
+﻿import type { Metadata } from "next";
 import { Suspense } from "react";
 import CoinDetail from "./CoinDetail";
+import { SITE } from "@/lib/site";
+import { cgFetch } from "@/lib/coingecko";
+
+type CoinMeta = {
+  name?: string;
+  symbol?: string;
+  image?: { large?: string };
+  market_data?: {
+    current_price?: { usd?: number };
+    price_change_percentage_24h?: number;
+  };
+};
+
+function formatUsd(value: number): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: value >= 1 ? 2 : 6,
+  }).format(value);
+}
+
+async function getCoinMeta(id: string): Promise<CoinMeta | null> {
+  try {
+    const res = await cgFetch(
+      `/coins/${encodeURIComponent(id)}?localization=false&tickers=false&community_data=false&developer_data=false&sparkline=false`,
+      600
+    );
+    if (!res.ok) return null;
+    return (await res.json()) as CoinMeta;
+  } catch {
+    return null;
+  }
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const coin = await getCoinMeta(id);
+  const name = coin?.name || id;
+  const symbol = coin?.symbol?.toUpperCase();
+  const price = coin?.market_data?.current_price?.usd;
+  const change = coin?.market_data?.price_change_percentage_24h;
+
+  const title = symbol ? `${name} (${symbol}) Price & Chart` : `${name} Price & Chart`;
+  const detailParts = [
+    typeof price === "number" ? `Live price ${formatUsd(price)}` : "Live price",
+    typeof change === "number" ? `${change >= 0 ? "+" : ""}${change.toFixed(2)}% 24h` : null,
+  ].filter(Boolean);
+  const description = `${detailParts.join(" · ")}. View ${name} charts, market stats, DCA calculator, and AI sentiment analysis on ${SITE.name}.`;
+  const image = coin?.image?.large || "/screenshots/coin.png";
+  const url = `/coin/${encodeURIComponent(id)}`;
+
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      type: "website",
+      url,
+      siteName: SITE.name,
+      title: `${title} | ${SITE.name}`,
+      description,
+      images: [{ url: image, alt: `${name} price chart and market stats` }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} | ${SITE.name}`,
+      description,
+      images: [image],
+    },
+  };
+}
 
 async function Content({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

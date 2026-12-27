@@ -77,6 +77,7 @@ Real-time cryptocurrency tracker built with Next.js.
 
 - All third-party API calls go through server-side API routes with caching and stale-fallback handling; the CoinGecko API key stays on the server.
 - Shared cache with Upstash Redis for the coin list, with an in-memory cache layer in front (`lib/cache.ts`); other API routes also use server-side caching/revalidation where configured.
+- AI Sentiment Analyzer: `GET /api/sentiment/[coinId]` validates the coin id, applies IP-based rate limiting (15 requests/minute/IP via Upstash Redis counter with fail-open fallback), fetches recent RSS headlines plus CoinGecko market metrics, prompts Gemini (`gemini-3-flash-preview`, JSON response) for a Bullish/Bearish/Neutral score/summary/drivers, normalizes the model output, and caches results (in-memory + shared Redis, 1h TTL) with stale fallback and explicit `Cache-Control` headers.
 - The Binance WebSocket hook (`lib/useLivePrices.ts`) subscribes to miniTicker streams, throttles/buffers updates, pauses when the tab is hidden, and reconnects with exponential backoff.
 - Images use `next/image` with `unoptimized` in the UI.
 - Database migrations are additive and applied before code that depends on them is deployed.
@@ -158,7 +159,7 @@ npm run dev
 
 ## <img src="docs/sec-8.svg" alt="Testing" width="100%">
 
-Unit tests (Vitest) cover indicators, currency formatting, CSV export, the live-price stream builder, the news feed parser, the alert email builder, the cron token check, multi-currency live-price conversion, the CSV import parser/validation, portfolio historical valuation, and the DCA investment calculator (115 unit tests). They run with `npm test` and in GitHub Actions (`.github/workflows/ci.yml`) on every push (type check, lint, tests, build).
+Unit tests (Vitest) cover indicators, currency formatting, CSV export, the live-price stream builder, the news feed parser, the alert email builder, the cron token check, multi-currency live-price conversion, the CSV import parser/validation, portfolio historical valuation, the DCA investment calculator, and AI sentiment response parsing/validation (132 unit tests). They run with `npm test` and in GitHub Actions (`.github/workflows/ci.yml`) on every push (type check, lint, tests, build).
 
 End-to-end tests (Playwright) in `tests/e2e/` cover the home page (market table, Fear & Greed, currency switcher), the Global Command Search modal (`Cmd+K` / `Ctrl+K` → Bitcoin detail page with charts), and the news page. They run with `npm run test:e2e` and in a dedicated CI job on every push and pull request.
 

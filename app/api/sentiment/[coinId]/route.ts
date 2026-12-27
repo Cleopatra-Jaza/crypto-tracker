@@ -2,7 +2,7 @@
 import { GoogleGenAI } from "@google/genai";
 import { cgFetch } from "@/lib/coingecko";
 import { parseRssItems, type NewsItem } from "@/lib/news";
-import { getSharedCache, setSharedCache } from "@/lib/cache";
+import { getSharedCache, setSharedCache, getRedisClient } from "@/lib/cache";
 import {
   extractText,
   normalizeSentimentResult,
@@ -26,8 +26,69 @@ const cache = new Map<string, { time: number; data: SentimentResult }>();
 const stale = new Map<string, { time: number; data: SentimentResult }>();
 const STALE_MAX = 24 * 60 * 60 * 1000;
 
+const RATE_LIMIT_MAX = 15;
+const RATE_LIMIT_WINDOW_SECONDS = 60;
+const CACHE_CONTROL_OK = "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400";
+const CACHE_CONTROL_STALE = "public, max-age=60, s-maxage=300, stale-while-revalidate=86400";
+const CACHE_CONTROL_ERROR = "no-store";
+
+function jsonResponse(body: unknown, init?: { status?: number; headers?: Record<string, string> }) {
+  return NextResponse.json(body, {
+    status: init?.status,
+    headers: {
+      "Cache-Control": init?.status && init.status >= 400 ? CACHE_CONTROL_ERROR : CACHE_CONTROL_OK,
+      ...(init?.headers ?? {}),
+    },
+  });
+}
+
 function staleResponse(data: SentimentResult) {
-  return NextResponse.json(data, { headers: { "X-Cache-Stale": "1" } });
+  return NextResponse.json(data, {
+    headers: {
+      "X-Cache-Stale": "1",
+      "Cache-Control": CACHE_CONTROL_STALE,
+    },
+  });
+}
+
+function getClientIp(req: Request): string {
+  const forwarded = req.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const first = forwarded.split(",")[0]?.trim();
+    if (first) return first.slice(0, 100);
+  }
+  const realIp = req.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp.slice(0, 100);
+  return "unknown";
+}
+
+async function checkRateLimit(ip: string): Promise<{ ok: boolean; retryAfterSeconds?: number }> {
+  try {
+    const redis = getRedisClient();
+    if (!redis) return { ok: true };
+    const key = `rl:sentiment:${ip}`;
+    const count = await redis.incr(key);
+    if (count === 1) {
+      await redis.expire(key, RATE_LIMIT_WINDOW_SECONDS);
+    }
+    if (count > RATE_LIMIT_MAX) {
+      let ttl = -1;
+      try {
+        const rawTtl = await redis.ttl(key);
+        ttl = typeof rawTtl === "number" ? rawTtl : -1;
+      } catch {
+        ttl = -1;
+      }
+      return {
+        ok: false,
+        retryAfterSeconds: ttl > 0 ? ttl : RATE_LIMIT_WINDOW_SECONDS,
+      };
+    }
+    return { ok: true };
+  } catch (err) {
+    console.warn("[sentiment] rate limit check failed", err);
+    return { ok: true };
+  }
 }
 
 function isValidCoinId(id: string): boolean {
@@ -156,87 +217,115 @@ function buildPrompt(metrics: CoinMetrics | null, headlines: NewsItem[], coinId:
 }
 
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ coinId: string }> }
 ) {
-  const { coinId: rawCoinId } = await params;
-  const coinId = rawCoinId.trim().toLowerCase();
-
-  if (!isValidCoinId(coinId)) {
-    return NextResponse.json({ error: "Invalid coin id" }, { status: 400 });
-  }
-
-  const cacheKey = `sentiment:${coinId}`;
-
-  const cached = cache.get(coinId);
-  if (cached && Date.now() - cached.time < TTL_MS) {
-    return NextResponse.json(cached.data);
-  }
-
-  const shared = await getSharedCache<SentimentResult>(cacheKey);
-  if (shared && Date.now() - shared.fetchedAt < TTL_MS) {
-    cache.set(coinId, { time: shared.fetchedAt, data: shared.data });
-    return NextResponse.json(shared.data);
-  }
-
-  const staleEntry = stale.get(coinId);
-  const canUseStale = staleEntry && Date.now() - staleEntry.time < STALE_MAX;
-
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) {
-    if (canUseStale) return staleResponse(staleEntry!.data);
-    return NextResponse.json({ error: "Sentiment analysis is not configured" }, { status: 503 });
-  }
-
   try {
-    const [metrics, headlines] = await Promise.all([
-      fetchCoinMetrics(coinId),
-      fetchHeadlines().catch(() => [] as NewsItem[]),
-    ]);
-
-    if (!metrics && headlines.length === 0) {
-      if (canUseStale) return staleResponse(staleEntry!.data);
-      return NextResponse.json({ error: "Unable to gather data for sentiment analysis" }, { status: 502 });
-    }
-
-    const ai = new GoogleGenAI({ apiKey });
-    const prompt = buildPrompt(metrics, headlines, coinId);
-
-    const response = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
-      contents: prompt,
-      config: { responseMimeType: "application/json" },
-    });
-
-    const text = extractText(response);
-    const parsed = parseModelJson(text);
-    const normalized = normalizeSentimentResult(parsed);
-    if (!normalized) {
-      if (canUseStale) return staleResponse(staleEntry!.data);
-      return NextResponse.json({ error: "Sentiment analysis returned an invalid response" }, { status: 502 });
-    }
-
-    const data: SentimentResult = { ...normalized, updatedAt: new Date().toISOString() };
-
-    cache.set(coinId, { time: Date.now(), data });
-    stale.set(coinId, { time: Date.now(), data });
-    void setSharedCache(cacheKey, data, SHARED_MAX_AGE_SECONDS);
-
-    return NextResponse.json(data);
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    const status = typeof (err as { status?: unknown })?.status === "number" ? (err as { status: number }).status : undefined;
-    const isRateLimit = status === 429 || /rate limit|quota|resource exhausted|429/i.test(message);
-
-    if (canUseStale) return staleResponse(staleEntry!.data);
-    if (isRateLimit) {
+    const ip = getClientIp(req);
+    const rate = await checkRateLimit(ip);
+    if (!rate.ok) {
+      const retryAfter = String(rate.retryAfterSeconds ?? RATE_LIMIT_WINDOW_SECONDS);
       return NextResponse.json(
-        { error: "Sentiment analysis rate limit reached, please try again later" },
-        { status: 429 }
+        { error: "Too many requests. Please try again later." },
+        {
+          status: 429,
+          headers: {
+            "Cache-Control": "no-store",
+            "Retry-After": retryAfter,
+          },
+        }
       );
     }
 
-    console.warn("[sentiment]", err);
-    return NextResponse.json({ error: "Sentiment analysis unavailable" }, { status: 502 });
+    const { coinId: rawCoinId } = await params;
+    const coinId = rawCoinId.trim().toLowerCase();
+
+    if (!isValidCoinId(coinId)) {
+      return jsonResponse({ error: "Invalid coin id" }, { status: 400 });
+    }
+
+    const cacheKey = `sentiment:${coinId}`;
+
+    const cached = cache.get(coinId);
+    if (cached && Date.now() - cached.time < TTL_MS) {
+      return jsonResponse(cached.data);
+    }
+
+    const shared = await getSharedCache<SentimentResult>(cacheKey);
+    if (shared && Date.now() - shared.fetchedAt < TTL_MS) {
+      cache.set(coinId, { time: shared.fetchedAt, data: shared.data });
+      return jsonResponse(shared.data);
+    }
+
+    const staleEntry = stale.get(coinId);
+    const canUseStale = staleEntry && Date.now() - staleEntry.time < STALE_MAX;
+
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    if (!apiKey) {
+      if (canUseStale) return staleResponse(staleEntry!.data);
+      return jsonResponse({ error: "Sentiment analysis is not configured" }, { status: 503 });
+    }
+
+    try {
+      const [metrics, headlines] = await Promise.all([
+        fetchCoinMetrics(coinId),
+        fetchHeadlines().catch(() => [] as NewsItem[]),
+      ]);
+
+      if (!metrics && headlines.length === 0) {
+        if (canUseStale) return staleResponse(staleEntry!.data);
+        return jsonResponse({ error: "Unable to gather data for sentiment analysis" }, { status: 502 });
+      }
+
+      const ai = new GoogleGenAI({ apiKey });
+      const prompt = buildPrompt(metrics, headlines, coinId);
+
+      const response = await ai.models.generateContent({
+        model: "gemini-3-flash-preview",
+        contents: prompt,
+        config: { responseMimeType: "application/json" },
+      });
+
+      const text = extractText(response);
+      const parsed = parseModelJson(text);
+      const normalized = normalizeSentimentResult(parsed);
+      if (!normalized) {
+        if (canUseStale) return staleResponse(staleEntry!.data);
+        return jsonResponse({ error: "Sentiment analysis returned an invalid response" }, { status: 502 });
+      }
+
+      const data: SentimentResult = { ...normalized, updatedAt: new Date().toISOString() };
+
+      cache.set(coinId, { time: Date.now(), data });
+      stale.set(coinId, { time: Date.now(), data });
+      void setSharedCache(cacheKey, data, SHARED_MAX_AGE_SECONDS);
+
+      return jsonResponse(data);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      const status =
+        typeof (err as { status?: unknown })?.status === "number"
+          ? (err as { status: number }).status
+          : undefined;
+      const isRateLimit =
+        status === 429 || /rate limit|quota|resource exhausted|429/i.test(message);
+
+      if (canUseStale) return staleResponse(staleEntry!.data);
+      if (isRateLimit) {
+        return jsonResponse(
+          { error: "Sentiment analysis rate limit reached, please try again later" },
+          { status: 429 }
+        );
+      }
+
+      console.warn("[sentiment]", err);
+      return jsonResponse({ error: "Sentiment analysis unavailable" }, { status: 502 });
+    }
+  } catch (err) {
+    console.warn("[sentiment] handler error", err);
+    return NextResponse.json(
+      { error: "Sentiment analysis unavailable" },
+      { status: 500, headers: { "Cache-Control": "no-store" } }
+    );
   }
 }

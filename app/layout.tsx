@@ -27,12 +27,52 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  applicationName: "Crypto Tracker",
-  title: "Crypto Tracker",
-  description: "Live crypto prices, interactive charts, watchlist and portfolio tracker",
+  metadataBase: new URL(SITE.url),
+  applicationName: SITE.name,
+  title: {
+    default: `${SITE.name} | Live Prices, Charts & Portfolio`,
+    template: `%s | ${SITE.name}`,
+  },
+  description:
+    "Track live cryptocurrency prices, interactive charts, market news, portfolio performance, alerts, and AI sentiment insights in one fast dashboard.",
+  keywords: [
+    "crypto tracker",
+    "cryptocurrency prices",
+    "bitcoin price",
+    "crypto portfolio",
+    "crypto charts",
+    "market sentiment",
+    "price alerts",
+  ],
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    url: SITE.url,
+    siteName: SITE.name,
+    title: `${SITE.name} | Live Prices, Charts & Portfolio`,
+    description:
+      "Track live cryptocurrency prices, interactive charts, market news, portfolio performance, alerts, and AI sentiment insights.",
+    images: [
+      {
+        url: "/screenshots/home.png",
+        width: 1200,
+        height: 630,
+        alt: "Crypto Tracker market dashboard preview",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE.name} | Live Prices, Charts & Portfolio`,
+    description:
+      "Live crypto prices, charts, portfolio tracking, alerts, and AI sentiment insights.",
+    images: ["/screenshots/home.png"],
+  },
   appleWebApp: {
     capable: true,
-    title: "Crypto Tracker",
+    title: SITE.name,
     statusBarStyle: "black-translucent",
   },
   icons: {
