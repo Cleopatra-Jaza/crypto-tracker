@@ -123,6 +123,9 @@ npm run dev
 ![Coin page with candlestick chart and indicators](public/screenshots/coin.png)
 *Coin page: candlestick chart with RSI and key stats*
 
+![DCA calculator and AI sentiment analyzer](public/screenshots/ai-sentiment.png)
+*Coin page: What-If DCA calculator and AI Crypto Sentiment Analyzer (Gemini)*
+
 ![Compare two coins](public/screenshots/compare.png)
 *Compare: percent-change chart and stats side by side*
 
