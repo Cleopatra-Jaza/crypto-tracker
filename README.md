@@ -30,6 +30,7 @@ Real-time cryptocurrency tracker built with Next.js.
 - SMA, RSI, and MACD indicators.
 - Live last bar on the 1H and All charts following the live price (Binance ranges use USD/USDT; other ranges follow the selected currency).
 - What-If DCA & Investment Calculator (weekly/monthly, 30D/90D/1Y) using historical prices, with animated totals, coins accumulated, current value and ROI.
+- AI Crypto Sentiment Analyzer (Gemini) that summarizes recent crypto news and market metrics into a Bullish/Bearish/Neutral score with key drivers.
 
 ### Compare
 - Compare two coins with a percent-change chart and stats side by side.
@@ -82,7 +83,7 @@ Real-time cryptocurrency tracker built with Next.js.
 
 ## <img src="docs/sec-4.svg" alt="Tech stack" width="100%">
 
-Next.js (App Router), TypeScript, Tailwind CSS, Framer Motion, Lightweight Charts, Auth.js, Prisma 7, PostgreSQL (Neon), Upstash Redis, Brevo, Web Push (web-push + service worker), Vitest, Playwright, GitHub Actions, Vercel, CoinGecko API, alternative.me Fear & Greed API, Binance WebSocket, Cointelegraph/CoinDesk RSS feeds.
+Next.js (App Router), TypeScript, Tailwind CSS, Framer Motion, Lightweight Charts, Auth.js, Prisma 7, PostgreSQL (Neon), Upstash Redis, Brevo, Web Push (web-push + service worker), Google Gemini (`@google/genai`), Vitest, Playwright, GitHub Actions, Vercel, CoinGecko API, alternative.me Fear & Greed Index, Binance WebSocket, Cointelegraph/CoinDesk RSS feeds.
 
 ## <img src="docs/sec-5.svg" alt="Environment variables" width="100%">
 
@@ -99,6 +100,7 @@ List variable names only; never commit real values.
 - `COINGECKO_API_KEY` — CoinGecko API key (server-side only)
 - `CRON_SECRET` — bearer token used to authorize the cron email-alert route
 - `DATABASE_URL` — PostgreSQL connection string (Neon)
+- `GEMINI_API_KEY` — Google Gemini API key for AI sentiment analysis (server-side only)
 - `NEXT_PUBLIC_VAPID_PUBLIC_KEY` — VAPID public key for Web Push (exposed to the browser)
 - `VAPID_PRIVATE_KEY` — VAPID private key for Web Push (server-side only)
 - `VAPID_SUBJECT` — VAPID contact subject (e.g. `mailto:you@example.com`)

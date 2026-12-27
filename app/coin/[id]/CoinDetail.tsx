@@ -13,6 +13,7 @@ import { convertUsdToFiat } from "@/lib/fx";
 import { motion, useReducedMotion } from "framer-motion";
 import { AnimatedNumber } from "@/components/MotionPrimitives";
 import DcaCalculator from "@/components/DcaCalculator";
+import AiSentimentCard from "@/components/AiSentimentCard";
 import CopySnapshotButton from "@/components/CopySnapshotButton";
 import {
   createChart,
@@ -921,7 +922,10 @@ export default function CoinDetail({ id }: { id: string }) {
         <div ref={containerRef} className={`w-full min-w-0 ${showRSI || showMACD ? "h-[480px] md:h-[520px]" : "h-[300px] md:h-[400px]"}`} />
       )}
 
-      <DcaCalculator coinId={id} currency={currency} currentPrice={details?.price ?? null} />
+      <div className="mt-6 grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <DcaCalculator coinId={id} currency={currency} currentPrice={details?.price ?? null} />
+        <AiSentimentCard coinId={id} coinName={details?.name ?? id} />
+      </div>
 
       {!detailsError && details ? (
         <div className="mt-6 grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-4">

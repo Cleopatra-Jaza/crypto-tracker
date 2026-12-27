@@ -67,7 +67,7 @@ export default function DcaCalculator({
   const positive = (result.roiPct ?? 0) >= 0;
 
   return (
-    <section className="mt-6 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] p-4">
+    <section className="rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">What-If DCA Calculator</h2>
       </div>
