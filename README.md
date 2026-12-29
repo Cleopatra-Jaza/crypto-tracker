@@ -110,10 +110,12 @@ List variable names only; never commit real values.
 - `DATABASE_URL` — PostgreSQL connection string (Neon)
 - `GEMINI_API_KEY` — Google Gemini API key for AI sentiment analysis (server-side only)
 - `NEXT_PUBLIC_VAPID_PUBLIC_KEY` — VAPID public key for Web Push (exposed to the browser)
-- `VAPID_PRIVATE_KEY` — VAPID private key for Web Push (server-side only)
-- `VAPID_SUBJECT` — VAPID contact subject (e.g. `mailto:you@example.com`)
+- `SENTRY_AUTH_TOKEN` — Sentry auth token for source map uploads/build integration (CI/build-time)
+- `SENTRY_DSN` — Sentry DSN for error monitoring (server/client)
 - `UPSTASH_REDIS_REST_TOKEN` — Upstash Redis REST token for shared cache
 - `UPSTASH_REDIS_REST_URL` — Upstash Redis REST URL for shared cache
+- `VAPID_PRIVATE_KEY` — VAPID private key for Web Push (server-side only)
+- `VAPID_SUBJECT` — VAPID contact subject (e.g. `mailto:you@example.com`)
 
 ## <img src="docs/sec-6.svg" alt="Run locally" width="100%">
 
@@ -171,7 +173,7 @@ npm run dev
 
 Unit tests (Vitest) cover indicators, currency formatting, CSV export, the live-price stream builder, the news feed parser, the alert email builder, the cron token check, multi-currency live-price conversion, the CSV import parser/validation, portfolio historical valuation, the DCA investment calculator, and AI sentiment response parsing/validation (132 unit tests). They run with `npm test` and in GitHub Actions (`.github/workflows/ci.yml`) on every push (type check, lint, tests, build).
 
-End-to-end tests (Playwright) in `tests/e2e/` cover the home page (market table, Fear & Greed, currency switcher), the Global Command Search modal (`Cmd+K` / `Ctrl+K` → Bitcoin detail page with charts), and the news page. They run with `npm run test:e2e` and in a dedicated CI job on every push and pull request.
+End-to-end tests (Playwright) in `tests/e2e/` cover the home page (market table, Fear & Greed, currency switcher), the Global Command Search modal (`Cmd+K` / `Ctrl+K` → Bitcoin detail page with charts), the news page, coin comparison (`compare.spec.ts`: selects two coins and verifies chart/stats), and coin tools (`coin-tools.spec.ts`: currency switch, DCA calculator inputs, mocked AI Sentiment section). They run with `npm run test:e2e` and in a dedicated CI job on every push and pull request.
 
 ## <img src="docs/sec-9.svg" alt="Known limitations" width="100%">
 
