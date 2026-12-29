@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import * as Sentry from "@sentry/nextjs";
 import { db } from "@/lib/db";
 import { cgFetch } from "@/lib/coingecko";
 import { sendEmail } from "@/lib/email";
@@ -80,7 +81,8 @@ async function handler(request: Request) {
             }
           }
         }
-      } catch {
+      } catch (err) {
+        Sentry.captureException(err);
         return NextResponse.json({ error: "Price check unavailable" }, { status: 502 });
       }
     }
@@ -175,7 +177,8 @@ async function handler(request: Request) {
             );
             pushSent += pr.sent;
             pushFailed += pr.failed;
-          } catch {
+          } catch (err) {
+            Sentry.captureException(err);
             pushFailed++;
           }
         }
@@ -186,7 +189,8 @@ async function handler(request: Request) {
             data: { emailedAt: null },
           });
         }
-      } catch {
+      } catch (err) {
+        Sentry.captureException(err);
         failed++;
       }
     }
@@ -204,7 +208,8 @@ async function handler(request: Request) {
       { checked, due, sent, failed, skipped, pushSent, pushFailed },
       { status: 200 }
     );
-  } catch {
+  } catch (err) {
+    Sentry.captureException(err);
     return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
 }

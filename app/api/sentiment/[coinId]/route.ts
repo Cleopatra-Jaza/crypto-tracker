@@ -1,5 +1,6 @@
 ﻿import { NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
+import * as Sentry from "@sentry/nextjs";
 import { cgFetch } from "@/lib/coingecko";
 import { parseRssItems, type NewsItem } from "@/lib/news";
 import { getSharedCache, setSharedCache, getRedisClient } from "@/lib/cache";
@@ -318,10 +319,12 @@ export async function GET(
         );
       }
 
+      Sentry.captureException(err);
       console.warn("[sentiment]", err);
       return jsonResponse({ error: "Sentiment analysis unavailable" }, { status: 502 });
     }
   } catch (err) {
+    Sentry.captureException(err);
     console.warn("[sentiment] handler error", err);
     return NextResponse.json(
       { error: "Sentiment analysis unavailable" },

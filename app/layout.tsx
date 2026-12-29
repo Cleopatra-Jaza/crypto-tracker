@@ -3,6 +3,8 @@ import type { Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
 import Link from "next/link";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 import AuthButton from "@/components/AuthButton";
 import CommandSearch from "@/components/CommandSearch";
@@ -158,6 +160,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <BottomNav />
       <AlertChecker />
       <PushServiceWorkerRegistrar />
+      <Analytics />
+      <SpeedInsights />
       </ToastProvider>
     </body>
     </html>

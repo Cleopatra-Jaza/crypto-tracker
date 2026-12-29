@@ -54,3 +54,10 @@ node_modules/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+
+# Sentry Config File
+.env.sentry-build-plugin
+
+# Local/internal tooling notes
+/docs/AGENTS.md
+/docs/prisma7.config.ts

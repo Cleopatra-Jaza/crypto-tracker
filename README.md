@@ -3,6 +3,7 @@
 # Crypto Tracker
 
 [![CI](https://github.com/Cleopatra-Jaza/crypto-tracker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Cleopatra-Jaza/crypto-tracker/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/website?url=https%3A%2F%2Fcrypto-tracker-kappa-ivory.vercel.app&label=live%20demo&up_message=online&down_message=offline)](https://crypto-tracker-kappa-ivory.vercel.app)
 
 Real-time cryptocurrency tracker built with Next.js.
 
@@ -78,9 +79,15 @@ Real-time cryptocurrency tracker built with Next.js.
 - All third-party API calls go through server-side API routes with caching and stale-fallback handling; the CoinGecko API key stays on the server.
 - Shared cache with Upstash Redis for the coin list, with an in-memory cache layer in front (`lib/cache.ts`); other API routes also use server-side caching/revalidation where configured.
 - AI Sentiment Analyzer: `GET /api/sentiment/[coinId]` validates the coin id, applies IP-based rate limiting (15 requests/minute/IP via Upstash Redis counter with fail-open fallback), fetches recent RSS headlines plus CoinGecko market metrics, prompts Gemini (`gemini-3-flash-preview`, JSON response) for a Bullish/Bearish/Neutral score/summary/drivers, normalizes the model output, and caches results (in-memory + shared Redis, 1h TTL) with stale fallback and explicit `Cache-Control` headers.
+- Health endpoint: `GET /api/health` verifies Postgres connectivity (`SELECT 1` via Prisma) and Upstash Redis reachability (`PING`), returning `{ status: "ok", timestamp }` (200) or `{ status: "unhealthy", timestamp }` (503) for monitoring/load-balancer checks.
 - The Binance WebSocket hook (`lib/useLivePrices.ts`) subscribes to miniTicker streams, throttles/buffers updates, pauses when the tab is hidden, and reconnects with exponential backoff.
 - Images use `next/image` with `unoptimized` in the UI.
 - Database migrations are additive and applied before code that depends on them is deployed.
+
+## Architecture Decisions & Trade-offs
+
+- **Upstash Redis + in-memory cache (instead of Redis-only):** hot routes (e.g. top-50 markets) read from process memory first for the lowest latency and to absorb CoinGecko rate limits; Upstash provides a shared cross-instance cache so warm data survives cold starts and Vercel/serverless fan-out. Trade-off: in-memory state is per-instance and ephemeral, so cache is briefly inconsistent across instances; TTLs and stale-fallback keep this safe for market data.
+- **cron-job.org + secured API route (instead of Vercel Cron):** Vercel Hobby cron is limited (once/day), while price alerts need ~15-minute checks. An external scheduler calls `/api/cron/check-alerts` with a bearer `CRON_SECRET`; the route enforces auth, idempotent claim/update behavior, and per-run/daily limits. Trade-off: depends on an external scheduler and best-effort delivery timing, but avoids paid cron infrastructure while keeping alert checks reliable enough for a portfolio project.
 
 ## <img src="docs/sec-4.svg" alt="Tech stack" width="100%">
 

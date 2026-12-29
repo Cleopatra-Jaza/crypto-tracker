@@ -1,4 +1,4 @@
-import type { Page, Route } from "@playwright/test";
+﻿import type { Page, Route } from "@playwright/test";
 
 // Deterministic API mocks so the E2E suite never depends on CoinGecko, the
 // database, RSS feeds or the Binance WebSocket. Every /api/** request the
@@ -115,10 +115,12 @@ const DETAILS = {
   maxSupply: 21_000_000,
 };
 
-// CoinGecko market_chart shape: [[milliseconds, price], ...]
-const PRICES: [number, number][] = Array.from({ length: 60 }, (_, i) => {
-  const ms = 1_700_000_000_000 + i * 60 * 60 * 1000;
-  const value = 50000 + Math.round(Math.sin(i / 5) * 1000);
+// Daily prices spanning > 1 year so DCA horizons (30D/90D/1Y) all have data.
+const DAY_MS = 24 * 60 * 60 * 1000;
+const PRICE_START = 1_700_000_000_000;
+const PRICES: [number, number][] = Array.from({ length: 400 }, (_, i) => {
+  const ms = PRICE_START + i * DAY_MS;
+  const value = 50000 + Math.round(Math.sin(i / 12) * 1500);
   return [ms, value] as [number, number];
 });
 
@@ -134,6 +136,14 @@ const CANDLES: [number, number, number, number, number][] = PRICES.map(
 );
 
 const FX = { rates: { usd: 1, lkr: LKR_RATE, aed: 3.67, eur: 0.92, gbp: 0.79, inr: 83 } };
+
+const SENTIMENT = {
+  sentiment: "Bullish",
+  score: 78,
+  summary: "Momentum is improving. Buyers are showing renewed confidence.",
+  drivers: ["Rising 24h volume", "Positive market momentum", "Supportive recent news"],
+  updatedAt: "2026-12-29T10:00:00.000Z",
+};
 
 function json(route: Route, data: unknown, status = 200) {
   return route.fulfill({
@@ -163,6 +173,8 @@ export async function installMocks(page: Page) {
     if (path === "/api/watchlist" || path.startsWith("/api/watchlist/"))
       return json(route, { error: "Unauthorized" }, 401);
 
+    if (path.startsWith("/api/sentiment/")) return json(route, SENTIMENT);
+
     const details = path.match(/^\/api\/coins\/[^/]+\/details$/);
     if (details) return json(route, DETAILS);
 
@@ -172,7 +184,11 @@ export async function installMocks(page: Page) {
     if (path === "/api/klines") return json(route, { candles: CANDLES });
 
     const coin = path.match(/^\/api\/coins\/[^/]+$/);
-    if (coin) return json(route, { prices: PRICES });
+    if (coin) {
+      const days = Number(url.searchParams.get("days") ?? "7");
+      const count = Number.isFinite(days) && days > 0 ? Math.min(days + 1, PRICES.length) : PRICES.length;
+      return json(route, { prices: PRICES.slice(-count) });
+    }
 
     return route.continue();
   });
