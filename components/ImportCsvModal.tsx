@@ -10,10 +10,11 @@ type Props = {
   open: boolean;
   onClose: () => void;
   coins: CoinLike[];
-  onImported: () => void | Promise<void>;
+  onImported?: () => void | Promise<void>;
+  onImportRows?: (rows: { coinId: string; amount: number; buyPrice: number; date: string | null }[]) => number | Promise<number>;
 };
 
-export default function ImportCsvModal({ open, onClose, coins, onImported }: Props) {
+export default function ImportCsvModal({ open, onClose, coins, onImported, onImportRows }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const reduce = useReducedMotion();
   const isMobile = useIsMobile();
@@ -64,27 +65,43 @@ export default function ImportCsvModal({ open, onClose, coins, onImported }: Pro
     setImporting(true);
     setImportError("");
     try {
-      const res = await fetch("/api/portfolio/import", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          rows: validRows.map((r) => ({
-            coinId: r.coinId,
-            amount: r.amount,
-            buyPrice: r.buyPrice,
-            date: r.date ?? undefined,
-          })),
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Import failed");
-      setDone(typeof data.imported === "number" ? data.imported : validRows.length);
-      toast.push(
-        `Imported ${typeof data.imported === "number" ? data.imported : validRows.length} holding${
-          (typeof data.imported === "number" ? data.imported : validRows.length) === 1 ? "" : "s"
-        }`
-      );
-      await onImported();
+      const payload = validRows.map((r) => ({
+        coinId: r.coinId as string,
+        amount: r.amount as number,
+        buyPrice: r.buyPrice as number,
+        date: r.date ?? null,
+      }));
+      if (onImportRows) {
+        const imported = await onImportRows(payload);
+        setDone(typeof imported === "number" ? imported : validRows.length);
+        toast.push(
+          `Imported ${typeof imported === "number" ? imported : validRows.length} holding${
+            (typeof imported === "number" ? imported : validRows.length) === 1 ? "" : "s"
+          }`
+        );
+      } else {
+        const res = await fetch("/api/portfolio/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            rows: payload.map((r) => ({
+              coinId: r.coinId,
+              amount: r.amount,
+              buyPrice: r.buyPrice,
+              date: r.date ?? undefined,
+            })),
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Import failed");
+        setDone(typeof data.imported === "number" ? data.imported : validRows.length);
+        toast.push(
+          `Imported ${typeof data.imported === "number" ? data.imported : validRows.length} holding${
+            (typeof data.imported === "number" ? data.imported : validRows.length) === 1 ? "" : "s"
+          }`
+        );
+      }
+      if (onImported) await onImported();
     } catch (err) {
       setImportError(err instanceof Error ? err.message : "Import failed");
     } finally {

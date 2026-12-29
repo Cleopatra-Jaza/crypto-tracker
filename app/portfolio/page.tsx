@@ -13,6 +13,7 @@ import AllocationDonut from "@/components/AllocationDonut";
 import EmptyState, { PortfolioIcon } from "@/components/EmptyState";
 import Spotlight from "@/components/Spotlight";
 import CopySnapshotButton from "@/components/CopySnapshotButton";
+import { useDemoMode, newDemoHoldingId } from "@/lib/demoMode";
 
 type Coin = {
   id: string;
@@ -47,8 +48,9 @@ const DONUT_COLORS = [
 ];
 
 export default function PortfolioPage() {
+  const demo = useDemoMode();
   const [coins, setCoins] = useState<Coin[]>([]);
-  const [holdings, setHoldings] = useState<Holding[]>([]);
+  const [realHoldings, setRealHoldings] = useState<Holding[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [unauthorized, setUnauthorized] = useState(false);
@@ -79,6 +81,9 @@ export default function PortfolioPage() {
     });
   }, [coins, livePrices, liveStatus]);
 
+  const holdings = demo.isDemo ? demo.holdings : realHoldings;
+  const setHoldings = demo.isDemo ? demo.setHoldings : setRealHoldings;
+
   async function loadCoins() {
     try {
       const res = await fetch("/api/coins");
@@ -91,6 +96,11 @@ export default function PortfolioPage() {
   }
 
   async function loadPortfolio() {
+    if (demo.isDemo) {
+      setUnauthorized(false);
+      setError("");
+      return;
+    }
     try {
       const res = await fetch("/api/portfolio");
       if (res.status === 401) {
@@ -99,8 +109,9 @@ export default function PortfolioPage() {
       }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to load portfolio");
-      setHoldings(data);
+      setRealHoldings(data);
       setError("");
+      setUnauthorized(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
     }
@@ -119,28 +130,44 @@ export default function PortfolioPage() {
       cancelled = true;
       clearInterval(timer);
     };
-  }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [demo.isDemo]);
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
     setFormError("");
     setSubmitting(true);
     try {
-      const res = await fetch("/api/portfolio", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          coinId,
-          amount: Number(amount),
-          buyPrice: Number(buyPrice),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to add");
+      const payload = {
+        coinId,
+        amount: Number(amount),
+        buyPrice: Number(buyPrice),
+      };
+      if (demo.isDemo) {
+        demo.setHoldings((prev) => [
+          {
+            id: newDemoHoldingId(),
+            coinId: payload.coinId,
+            amount: payload.amount,
+            buyPrice: payload.buyPrice,
+            createdAt: new Date().toISOString(),
+            userId: "demo",
+          },
+          ...prev,
+        ]);
+      } else {
+        const res = await fetch("/api/portfolio", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to add");
+        await loadPortfolio();
+      }
       setCoinId("");
       setAmount("");
       setBuyPrice("");
-      await loadPortfolio();
     } catch (e) {
       setFormError(e instanceof Error ? e.message : "Something went wrong");
     } finally {
@@ -151,13 +178,17 @@ export default function PortfolioPage() {
   async function handleDelete(id: string) {
     setActionBusy(true);
     try {
-      const res = await fetch(`/api/portfolio/${id}`, { method: "DELETE" });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || "Failed to delete");
+      if (demo.isDemo) {
+        demo.setHoldings((prev) => prev.filter((h) => h.id !== id));
+      } else {
+        const res = await fetch(`/api/portfolio/${id}`, { method: "DELETE" });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || "Failed to delete");
+        }
+        await loadPortfolio();
       }
       if (editingId === id) setEditingId(null);
-      await loadPortfolio();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
     } finally {
@@ -175,15 +206,21 @@ export default function PortfolioPage() {
     setActionBusy(true);
     setError("");
     try {
-      const res = await fetch(`/api/portfolio/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: a, buyPrice: b }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to update");
+      if (demo.isDemo) {
+        demo.setHoldings((prev) =>
+          prev.map((h) => (h.id === id ? { ...h, amount: a, buyPrice: b } : h))
+        );
+      } else {
+        const res = await fetch(`/api/portfolio/${id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ amount: a, buyPrice: b }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to update");
+        await loadPortfolio();
+      }
       setEditingId(null);
-      await loadPortfolio();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
     } finally {
@@ -191,7 +228,7 @@ export default function PortfolioPage() {
     }
   }
 
-  if (unauthorized) {
+  if (unauthorized && !demo.isDemo) {
     return (
     <main className="mx-auto max-w-4xl w-full min-w-0 px-4 py-6 pb-24 md:px-6 md:py-6 md:pb-0">
       <FadeInUp className="mb-4 flex items-center gap-3">
@@ -210,13 +247,23 @@ export default function PortfolioPage() {
           </span>
         )}
       </FadeInUp>
-        <p className="mb-4 text-[var(--muted)]">Please sign in to see your portfolio.</p>
-        <Link
-          href="/api/auth/signin"
-          className="inline-flex min-h-11 items-center rounded-lg border border-[var(--input-border)] px-4 py-2 text-blue-500"
-        >
-          Sign in
-        </Link>
+        <p className="mb-4 text-[var(--muted)]">Sign in to save and sync your real portfolio across devices.</p>
+        <div className="flex flex-wrap gap-3">
+          <Link
+            href="/api/auth/signin"
+            className="inline-flex min-h-11 items-center rounded-lg border border-[var(--input-border)] px-4 py-2 text-blue-500"
+          >
+            Sign in
+          </Link>
+          <button
+            type="button"
+            onClick={() => { demo.enableDemo(); setUnauthorized(false); }}
+            className="inline-flex min-h-11 items-center rounded-lg border border-green-500 bg-green-500 px-4 py-2 font-medium text-black transition hover:shadow-lg hover:shadow-green-500/20"
+          >
+            Try Live Demo
+          </button>
+        </div>
+        <p className="mt-3 text-sm text-[var(--muted)]">Demo mode uses sample data stored locally in your browser.</p>
       </main>
     );
   }
@@ -454,8 +501,8 @@ export default function PortfolioPage() {
             const roi =
               totalProfitPercent != null
                 ? `${totalProfitPercent >= 0 ? "+" : ""}${totalProfitPercent.toFixed(2)}%`
-                : "—";
-            return `My crypto portfolio: $${money(totalValue)} · ROI ${roi} · ${href}`;
+                : "â€”";
+            return `My crypto portfolio: $${money(totalValue)} Â· ROI ${roi} Â· ${href}`;
           }}
         />
       </div>
@@ -488,8 +535,8 @@ export default function PortfolioPage() {
             const roi =
               totalProfitPercent != null
                 ? `${totalProfitPercent >= 0 ? "+" : ""}${totalProfitPercent.toFixed(2)}%`
-                : "—";
-            return `My crypto portfolio: $${money(totalValue)} · ROI ${roi} · ${href}`;
+                : "â€”";
+            return `My crypto portfolio: $${money(totalValue)} Â· ROI ${roi} Â· ${href}`;
           }}
         />
       </div>
@@ -548,19 +595,31 @@ export default function PortfolioPage() {
         <div className="mb-4">
           <EmptyState
             icon={<PortfolioIcon />}
-            title="No holdings yet"
-            description="Add your first coin above to start tracking value, profit and loss, and allocation over time."
+            title={demo.isDemo ? "Demo portfolio is empty" : "No holdings yet"}
+            description={demo.isDemo
+              ? "Add a coin above to see demo portfolio stats, charts, and allocation update in real time."
+              : "Add your first coin above to start tracking value, profit and loss, and allocation over time."}
             action={
-              <button
-                onClick={() =>
-                  document
-                    .getElementById("add-holding")
-                    ?.scrollIntoView({ behavior: "smooth", block: "center" })
-                }
-                className="rounded-lg border border-green-500 bg-green-500 px-4 py-2 text-sm text-black transition hover:shadow-lg hover:shadow-green-500/20"
-              >
-                Add a holding
-              </button>
+              <div className="flex flex-wrap justify-center gap-2">
+                <button
+                  onClick={() =>
+                    document
+                      .getElementById("add-holding")
+                      ?.scrollIntoView({ behavior: "smooth", block: "center" })
+                  }
+                  className="rounded-lg border border-green-500 bg-green-500 px-4 py-2 text-sm text-black transition hover:shadow-lg hover:shadow-green-500/20"
+                >
+                  Add a holding
+                </button>
+                {!demo.isDemo && (
+                  <button
+                    onClick={() => demo.enableDemo()}
+                    className="rounded-lg border border-[var(--input-border)] px-4 py-2 text-sm text-[var(--foreground)] transition hover:bg-[var(--hover-bg)]"
+                  >
+                    Try Live Demo
+                  </button>
+                )}
+              </div>
             }
           />
         </div>
@@ -619,9 +678,9 @@ export default function PortfolioPage() {
                     <td className="p-3 text-right text-[var(--muted)]">
                       price unavailable
                     </td>
-                    <td className="p-3 text-right">—</td>
-                    <td className="p-3 text-right">—</td>
-                    <td className="p-3 text-right">—</td>
+                    <td className="p-3 text-right">â€”</td>
+                    <td className="p-3 text-right">â€”</td>
+                    <td className="p-3 text-right">â€”</td>
                     <td className="p-3">
                       <div className="flex gap-1">
                         {editing ? (
@@ -799,7 +858,7 @@ export default function PortfolioPage() {
                     <div className="h-8 w-8 shrink-0 rounded-full bg-[var(--skeleton)]" />
                     <div className="min-w-0">
                       <div className="truncate font-medium">{h.coinId}</div>
-                      <div className="text-xs uppercase text-[var(--muted)]">—</div>
+                      <div className="text-xs uppercase text-[var(--muted)]">â€”</div>
                     </div>
                   </div>
                   <div className="text-right">
@@ -1039,7 +1098,19 @@ export default function PortfolioPage() {
         open={importOpen}
         onClose={() => setImportOpen(false)}
         coins={coins}
-        onImported={loadPortfolio}
+        onImported={demo.isDemo ? undefined : loadPortfolio}
+        onImportRows={demo.isDemo ? (rows) => {
+          const next = rows.map((r) => ({
+            id: newDemoHoldingId(),
+            coinId: r.coinId,
+            amount: r.amount,
+            buyPrice: r.buyPrice,
+            createdAt: r.date ? new Date(r.date).toISOString() : new Date().toISOString(),
+            userId: "demo",
+          }));
+          demo.setHoldings((prev) => [...next, ...prev]);
+          return next.length;
+        } : undefined}
       />
     </main>
   );

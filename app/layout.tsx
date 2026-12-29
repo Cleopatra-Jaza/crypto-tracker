@@ -17,6 +17,8 @@ import PushServiceWorkerRegistrar from "@/components/PushServiceWorkerRegistrar"
 import ScrollProgress from "@/components/ScrollProgress";
 import { ToastProvider } from "@/components/Toast";
 import { SITE } from "@/lib/site";
+import { DemoModeProvider } from "@/lib/demoMode";
+import DemoBanner from "@/components/DemoBanner";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -41,10 +43,12 @@ export const metadata: Metadata = {
     "crypto tracker",
     "cryptocurrency prices",
     "bitcoin price",
+    "ethereum price",
     "crypto portfolio",
     "crypto charts",
     "market sentiment",
     "price alerts",
+    "crypto news",
   ],
   alternates: {
     canonical: "/",
@@ -58,10 +62,10 @@ export const metadata: Metadata = {
       "Track live cryptocurrency prices, interactive charts, market news, portfolio performance, alerts, and AI sentiment insights.",
     images: [
       {
-        url: "/screenshots/home.png",
+        url: "/opengraph-image",
         width: 1200,
         height: 630,
-        alt: "Crypto Tracker market dashboard preview",
+        alt: "Crypto Tracker dashboard preview",
       },
     ],
   },
@@ -70,7 +74,7 @@ export const metadata: Metadata = {
     title: `${SITE.name} | Live Prices, Charts & Portfolio`,
     description:
       "Live crypto prices, charts, portfolio tracking, alerts, and AI sentiment insights.",
-    images: ["/screenshots/home.png"],
+    images: ["/opengraph-image"],
   },
   appleWebApp: {
     capable: true,
@@ -83,6 +87,10 @@ export const metadata: Metadata = {
       { url: "/icons/512", sizes: "512x512", type: "image/png" },
     ],
     apple: [{ url: "/icons/192", sizes: "192x192", type: "image/png" }],
+  },
+  robots: {
+    index: true,
+    follow: true,
   },
 };
 
@@ -109,9 +117,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full flex flex-col">
       <ToastProvider>
-      <ScrollProgress />
+      <DemoModeProvider>
+      <div className="sticky top-0 z-40">
+      <DemoBanner />
       <header
-        className="sticky top-0 z-40 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[var(--card-border)] px-4 py-3 backdrop-blur-md md:flex-nowrap md:items-center md:justify-between md:py-2"
+        className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[var(--card-border)] px-4 py-3 backdrop-blur-md md:flex-nowrap md:items-center md:justify-between md:py-2"
         style={{ backgroundColor: "color-mix(in srgb, var(--background) 82%, transparent)" }}
       >
         <div className="flex min-w-0 items-center gap-2 md:gap-4">
@@ -135,6 +145,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <CurrencySelect />
         </div>
       </header>
+      </div>
       <div className="pb-24 md:pb-0">
         {children}
       </div>
@@ -162,6 +173,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <PushServiceWorkerRegistrar />
       <Analytics />
       <SpeedInsights />
+      </DemoModeProvider>
       </ToastProvider>
     </body>
     </html>
