@@ -6,6 +6,7 @@ import { formatMoney } from "@/lib/currency";
 import { usePushNotifications } from "@/lib/usePushNotifications";
 import EmptyState, { AlertsIcon } from "@/components/EmptyState";
 import { useToast } from "@/components/Toast";
+import { useDemoMode, newDemoAlertId } from "@/lib/demoMode";
 
 type Coin = { id: string; name: string; current_price: number };
 type Alert = {
@@ -20,8 +21,9 @@ type Alert = {
 };
 
 export default function AlertsView() {
+  const demo = useDemoMode();
   const [coins, setCoins] = useState<Coin[]>([]);
-  const [alerts, setAlerts] = useState<Alert[]>([]);
+  const [realAlerts, setRealAlerts] = useState<Alert[]>([]);
   const [loading, setLoading] = useState(true);
   const [unauthorized, setUnauthorized] = useState(false);
   const [coinId, setCoinId] = useState("");
@@ -37,17 +39,12 @@ export default function AlertsView() {
   const push = usePushNotifications();
   const toast = useToast();
 
+  const alerts = demo.isDemo ? (demo.alerts as Alert[]) : realAlerts;
+
   async function load() {
     setLoading(true);
     try {
-      const [cRes, aRes] = await Promise.all([
-        fetch("/api/coins?currency=usd", { cache: "no-store" }),
-        fetch("/api/alerts", { cache: "no-store" }),
-      ]);
-      if (aRes.status === 401) {
-        setUnauthorized(true);
-        return;
-      }
+      const cRes = await fetch("/api/coins?currency=usd", { cache: "no-store" });
       if (cRes.ok) {
         const cData = await cRes.json();
         if (Array.isArray(cData)) {
@@ -57,10 +54,22 @@ export default function AlertsView() {
           if (!coinId && cData.length > 0) setCoinId(cData[0].id);
         }
       }
+
+      if (demo.isDemo) {
+        setUnauthorized(false);
+        return;
+      }
+
+      const aRes = await fetch("/api/alerts", { cache: "no-store" });
+      if (aRes.status === 401) {
+        setUnauthorized(true);
+        return;
+      }
       if (aRes.ok) {
         const aData = await aRes.json();
-        setAlerts(Array.isArray(aData?.alerts) ? aData.alerts : []);
+        setRealAlerts(Array.isArray(aData?.alerts) ? aData.alerts : []);
       }
+      setUnauthorized(false);
     } finally {
       setLoading(false);
     }
@@ -70,7 +79,7 @@ export default function AlertsView() {
     setNotif(typeof Notification !== "undefined" ? Notification.permission : "unsupported");
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [demo.isDemo]);
 
   const selected = coins.find((c) => c.id === coinId);
 
@@ -86,18 +95,34 @@ export default function AlertsView() {
     if (!coin) { setError("Select a coin"); return; }
     setSubmitting(true);
     try {
-      const res = await fetch("/api/alerts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ coinId: coin.id, coinName: coin.name, targetPrice: tp, direction, notifyEmail }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(typeof data?.error === "string" ? data.error : "Failed to create alert");
-        return;
+      if (demo.isDemo) {
+        demo.setAlerts((prev) => [
+          {
+            id: newDemoAlertId(),
+            coinId: coin.id,
+            coinName: coin.name,
+            targetPrice: tp,
+            direction,
+            triggeredAt: null,
+            createdAt: new Date().toISOString(),
+            notifyEmail,
+          },
+          ...prev,
+        ]);
+      } else {
+        const res = await fetch("/api/alerts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ coinId: coin.id, coinName: coin.name, targetPrice: tp, direction, notifyEmail }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setError(typeof data?.error === "string" ? data.error : "Failed to create alert");
+          return;
+        }
+        await load();
       }
       setTargetPrice("");
-      await load();
       toast.push("Price alert created");
     } finally {
       setSubmitting(false);
@@ -105,6 +130,10 @@ export default function AlertsView() {
   }
 
   async function onDelete(id: string) {
+    if (demo.isDemo) {
+      demo.setAlerts((prev) => prev.filter((a) => a.id !== id));
+      return;
+    }
     await fetch(`/api/alerts/${encodeURIComponent(id)}`, { method: "DELETE" });
     await load();
   }
@@ -120,6 +149,37 @@ export default function AlertsView() {
     setCheckMsg("");
     setCheckErr("");
     try {
+      if (demo.isDemo) {
+        const priceById = new Map(coins.map((c) => [c.id, c.current_price]));
+        const now = new Date().toISOString();
+        const triggered: { id: string; coinId: string; coinName: string; targetPrice: number; direction: string; price: number }[] = [];
+        demo.setAlerts((prev) =>
+          prev.map((a) => {
+            if (a.triggeredAt) return a;
+            const price = priceById.get(a.coinId);
+            if (typeof price !== "number") return a;
+            const hit = a.direction === "above" ? price >= a.targetPrice : price <= a.targetPrice;
+            if (!hit) return a;
+            triggered.push({ id: a.id, coinId: a.coinId, coinName: a.coinName, targetPrice: a.targetPrice, direction: a.direction, price });
+            return { ...a, triggeredAt: now };
+          })
+        );
+        const checked = alerts.filter((a) => a.triggeredAt == null).length;
+        const activeIds = Array.from(new Set(alerts.filter((a) => a.triggeredAt == null).map((a) => a.coinId)));
+        const priceStr = activeIds
+          .map((id) => {
+            const p = priceById.get(id);
+            return typeof p === "number" ? `${id} ${formatMoney(p, "usd")}` : null;
+          })
+          .filter(Boolean)
+          .join(", ");
+        setCheckMsg(`Checked ${checked} alert(s).${priceStr ? ` Prices: ${priceStr}.` : ""} Triggered: ${triggered.length}`);
+        if (triggered.length > 0) {
+          window.dispatchEvent(new CustomEvent("alert-triggered", { detail: triggered }));
+        }
+        return;
+      }
+
       const res = await fetch("/api/alerts/check", { method: "POST", cache: "no-store" });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
@@ -148,7 +208,6 @@ export default function AlertsView() {
       setChecking(false);
     }
   }
-
   if (unauthorized) {
     return (
       <main className="mx-auto max-w-4xl w-full min-w-0 px-4 py-6 pb-24 md:px-6 md:py-6 md:pb-0">
@@ -193,7 +252,7 @@ export default function AlertsView() {
                 : "border-[var(--input-border)]"
             }`}
           >
-            {push.subscribed ? "Push enabled ✓" : "Enable Push Notifications"}
+            {push.subscribed ? "Push enabled âœ“" : "Enable Push Notifications"}
           </button>
         )}
         <button

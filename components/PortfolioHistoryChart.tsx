@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
 import {
@@ -10,6 +10,12 @@ import {
 } from "lightweight-charts";
 import useIsDark from "@/lib/useTheme";
 import { formatMoney } from "@/lib/currency";
+import { useDemoMode } from "@/lib/demoMode";
+import {
+  computePortfolioValueSeries,
+  summarizePortfolioHistory,
+  type PricePoint,
+} from "@/lib/portfolioHistory";
 
 type RangeKey = "7d" | "30d" | "90d" | "365d";
 
@@ -20,6 +26,8 @@ const RANGES: { label: string; key: RangeKey }[] = [
   { label: "1Y", key: "365d" },
 ];
 
+const RANGE_DAYS: Record<RangeKey, number> = { "7d": 7, "30d": 30, "90d": 90, "365d": 365 };
+
 type Point = { time: number; value: number };
 type Summary = {
   first: number | null;
@@ -28,8 +36,13 @@ type Summary = {
   changePct: number | null;
 };
 
+function validCoinId(id: string): boolean {
+  return /^[a-z0-9-]+$/.test(id) && id.length <= 100;
+}
+
 export default function PortfolioHistoryChart({ currency }: { currency: string }) {
   const isDark = useIsDark();
+  const demo = useDemoMode();
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
 
@@ -45,6 +58,73 @@ export default function PortfolioHistoryChart({ currency }: { currency: string }
     let ignore = false;
     setLoading(true);
     setError(false);
+
+    async function loadDemo() {
+      const days = RANGE_DAYS[range];
+      const amountByCoin = new Map<string, number>();
+      for (const h of demo.holdings) {
+        if (!validCoinId(h.coinId)) continue;
+        const amount = Number(h.amount);
+        if (!Number.isFinite(amount) || amount <= 0) continue;
+        amountByCoin.set(h.coinId, (amountByCoin.get(h.coinId) ?? 0) + amount);
+      }
+      const coinIds = [...amountByCoin.keys()].slice(0, 50);
+      if (coinIds.length === 0) {
+        if (ignore) return;
+        setPoints([]);
+        setSummary(summarizePortfolioHistory([]));
+        setLoading(false);
+        return;
+      }
+
+      const priceSeriesByCoin: Record<string, PricePoint[]> = {};
+      for (const coinId of coinIds) {
+        try {
+          const res = await fetch(
+            `/api/coins/${encodeURIComponent(coinId)}?days=${days}&currency=usd`,
+            { cache: "no-store", signal: controller.signal }
+          );
+          if (!res.ok) continue;
+          const raw = (await res.json()) as { prices?: PricePoint[] };
+          if (Array.isArray(raw?.prices)) {
+            priceSeriesByCoin[coinId] = raw.prices;
+          }
+        } catch {
+          // skip unavailable coin series
+        }
+      }
+
+      if (ignore) return;
+      if (Object.keys(priceSeriesByCoin).length === 0) {
+        setPoints([]);
+        setSummary(summarizePortfolioHistory([]));
+        setError(true);
+        setLoading(false);
+        return;
+      }
+
+      const holdingsForCalc = coinIds.map((coinId) => ({
+        coinId,
+        amount: amountByCoin.get(coinId) ?? 0,
+      }));
+      const computed = computePortfolioValueSeries(holdingsForCalc, priceSeriesByCoin);
+      setPoints(computed);
+      setSummary(summarizePortfolioHistory(computed));
+      setLoading(false);
+    }
+
+    if (demo.isDemo) {
+      loadDemo().catch(() => {
+        if (ignore) return;
+        setError(true);
+        setLoading(false);
+      });
+      return () => {
+        ignore = true;
+        controller.abort();
+      };
+    }
+
     fetch(`/api/portfolio/history?range=${range}`, {
       cache: "no-store",
       signal: controller.signal,
@@ -68,7 +148,7 @@ export default function PortfolioHistoryChart({ currency }: { currency: string }
       ignore = true;
       controller.abort();
     };
-  }, [range]);
+  }, [range, demo.isDemo, demo.holdings]);
 
   // Draw the chart.
   useEffect(() => {

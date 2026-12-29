@@ -9,6 +9,8 @@ Real-time cryptocurrency tracker built with Next.js.
 
 **Live demo:** https://crypto-tracker-kappa-ivory.vercel.app
 
+**Docs:** [Architecture](docs/ARCHITECTURE.md) · **Try it now:** [One-Click Demo Mode](https://crypto-tracker-kappa-ivory.vercel.app/portfolio) (no sign-in required)
+
 <p align="center"><img src="docs/flow.svg" alt="Live price data flow" width="100%"></p>
 
 ## <img src="docs/sec-1.svg" alt="Features" width="100%">
@@ -38,6 +40,7 @@ Real-time cryptocurrency tracker built with Next.js.
 
 ### Accounts
 - GitHub and Google sign-in with Auth.js.
+- **One-Click Demo Mode:** explore Portfolio, Watchlist, and Price Alerts with realistic sample data (no sign-in, stored locally in browser).
 - Watchlist synced across devices.
 - Portfolio with profit/loss and an interactive animated SVG allocation donut chart (hover/tap a slice to highlight its share).
 - Portfolio historical performance chart (7D/30D/90D/1Y) showing total value change over time.
@@ -84,6 +87,10 @@ Real-time cryptocurrency tracker built with Next.js.
 - Images use `next/image` with `unoptimized` in the UI.
 - Database migrations are additive and applied before code that depends on them is deployed.
 
+## Architecture
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the system diagram (Mermaid), Prisma schema overview, caching strategy, and rate-limit resilience.
+
 ## Architecture Decisions & Trade-offs
 
 - **Upstash Redis + in-memory cache (instead of Redis-only):** hot routes (e.g. top-50 markets) read from process memory first for the lowest latency and to absorb CoinGecko rate limits; Upstash provides a shared cross-instance cache so warm data survives cold starts and Vercel/serverless fan-out. Trade-off: in-memory state is per-instance and ephemeral, so cache is briefly inconsistent across instances; TTLs and stale-fallback keep this safe for market data.
@@ -118,6 +125,20 @@ List variable names only; never commit real values.
 - `VAPID_SUBJECT` — VAPID contact subject (e.g. `mailto:you@example.com`)
 
 ## <img src="docs/sec-6.svg" alt="Run locally" width="100%">
+
+### Docker (one command)
+
+Runs the Next.js app + PostgreSQL 16 + Redis (with an Upstash-compatible REST bridge) locally.
+
+```bash
+cp .env.docker.example .env
+# edit .env with at least AUTH_SECRET (and any API keys you want)
+docker compose up --build
+```
+
+App: http://localhost:3000 (migrations run automatically on container start).
+
+### Node.js (local dev)
 
 ```bash
 npm install
